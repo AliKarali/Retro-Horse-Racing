@@ -25,7 +25,9 @@ To build the Windows game, use the menu **HorsePower → Build Windows** (output
 | H | Horn |
 | C | Toggle CRT scanlines |
 | R | Restart the race |
-| Esc | Back to the title screen |
+| M | Mute / unmute the music (remembered) |
+| Backspace | Back to the title screen |
+| Esc | Exit the game |
 | Enter | Start / continue |
 
 ## Rules

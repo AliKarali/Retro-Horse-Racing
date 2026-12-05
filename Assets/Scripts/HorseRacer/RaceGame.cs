@@ -10,7 +10,7 @@ namespace HorseRacer
     public class RaceGame : MonoBehaviour
     {
         // ------------------------------------------------------------ screen / camera
-        public const string GameVersion = "v0.0.2";
+        public const string GameVersion = "v0.0.3";
         public const int W = 384, H = 216, Horizon = H / 2;
         const float FieldOfView = 100f;
         const float CameraHeight = 1000f;
@@ -167,6 +167,15 @@ namespace HorseRacer
             fx.Clear();
         }
 
+        void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
         void ResetRaceState()
         {
             position = 0; speed = 0; playerX = 0; jumpY = 0; jumpV = 0; airborne = false;
@@ -204,7 +213,9 @@ namespace HorseRacer
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             stateTime += dt;
 
+            if (GameInput.Quit) { QuitGame(); return; }
             if (GameInput.ToggleCrt) crt = !crt;
+            if (GameInput.ToggleMusic) audioFx.ToggleMusic();
 
             throttleHeld = false; brakeHeld = false;
             switch (state)
@@ -827,7 +838,7 @@ namespace HorseRacer
             canvas.TextOutline("S  BRAKE", W / 2 - 104, cy + 10, 1, White, Ink);
             canvas.TextOutline("A/D  STEER", W / 2 + 10, cy, 1, White, Ink);
             canvas.TextOutline("SPACE  JUMP", W / 2 + 10, cy + 10, 1, White, Ink);
-            canvas.TextCentered("H HORN   C CRT   R RESTART", W / 2, cy + 23, 1, C(0xb0a8c8), Ink);
+            canvas.TextCentered("H HORN  C CRT  R RESTART  BKSP MENU", W / 2, cy + 23, 1, C(0xb0a8c8), Ink);
 
             // best times
             string best = bestTimes.Count > 0 ? "BEST " + Records.Format(bestTimes[0]) : "NO RECORDS YET";
@@ -838,15 +849,50 @@ namespace HorseRacer
 
             string ver = GameVersion;
             canvas.TextOutline(ver, W - 4 - canvas.TextWidth(ver, 1), H - 11, 1, C(0xb0a8c8), Ink);
+
+            // clickable buttons (also on the M and ESC keys)
+            DrawButton(musicButton, audioFx.MusicMuted ? "M  MUSIC OFF" : "M  MUSIC ON", audioFx.MusicMuted ? C(0xb0a8c8) : C(0x76ff03));
+            DrawButton(exitButton, "ESC  EXIT", Red);
         }
+
+        // title-screen buttons, in canvas pixels
+        static readonly RectInt musicButton = new RectInt(4, 4, 84, 13);
+        static readonly RectInt exitButton = new RectInt(4, 20, 84, 13);
+
+        void DrawButton(RectInt b, string label, Color32 textCol)
+        {
+            canvas.BlendRect(b.x, b.y, b.width, b.height, Ink, 0.7f);
+            canvas.RectOutline(b.x, b.y, b.width, b.height, C(0x7e57c2));
+            canvas.TextOutline(label, b.x + 4, b.y + 3, 1, textCol, Ink);
+        }
+
+        void HandleClick(Vector2 guiPos)
+        {
+            if (state != State.Title || canvasRect.width <= 0) return;
+            int x = Mathf.FloorToInt((guiPos.x - canvasRect.x) / canvasRect.width * W);
+            int y = Mathf.FloorToInt((guiPos.y - canvasRect.y) / canvasRect.height * H);
+            var p = new Vector2Int(x, y);
+            if (musicButton.Contains(p)) audioFx.ToggleMusic();
+            else if (exitButton.Contains(p)) QuitGame();
+        }
+
+        Rect canvasRect;
 
         void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || canvas == null) return;
+            if (canvas == null) return;
+            if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
+            {
+                HandleClick(Event.current.mousePosition);
+                Event.current.Use();
+                return;
+            }
+            if (Event.current.type != EventType.Repaint) return;
             float scale = Mathf.Min(Screen.width / (float)W, Screen.height / (float)H);
             float w = W * scale, h = H * scale;
             Vector2 shake = fx.ShakeOffset() * scale;
-            Rect r = new Rect((Screen.width - w) / 2f + shake.x, (Screen.height - h) / 2f + shake.y, w, h);
+            canvasRect = new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f, w, h);
+            Rect r = new Rect(canvasRect.x + shake.x, canvasRect.y + shake.y, w, h);
             GUI.DrawTexture(r, canvas.Tex, ScaleMode.StretchToFill, false);
             if (crt) GUI.DrawTextureWithTexCoords(r, scanlines, new Rect(0, 0, 1, H));
         }

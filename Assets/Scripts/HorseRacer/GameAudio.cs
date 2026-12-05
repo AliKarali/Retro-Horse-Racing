@@ -64,6 +64,7 @@ namespace HorseRacer
         const int SR = 44100;
         const string MusicResource = "Music/stridsfordon-menumusic";
         const float MusicVolume = 0.45f;
+        const string MusicMutedPref = "HorsePower_MusicMuted";
 
         public EngineSynth Engine;
         AudioSource music, sfx, screech, rumble;
@@ -84,6 +85,7 @@ namespace HorseRacer
                 music.volume = MusicVolume;
                 music.spatialBlend = 0;
                 music.priority = 0;
+                music.mute = PlayerPrefs.GetInt(MusicMutedPref, 0) == 1;
                 music.Play();
             }
             else Debug.LogWarning("HorsePower: music not found at Resources/" + MusicResource);
@@ -121,6 +123,17 @@ namespace HorseRacer
             fanfare = MakeFanfare();
             crashThud = MakeLand();
             whoosh = MakeWhoosh();
+        }
+
+        /// <summary>True when the background music is muted (remembered between launches).</summary>
+        public bool MusicMuted { get { return music != null ? music.mute : PlayerPrefs.GetInt(MusicMutedPref, 0) == 1; } }
+
+        public void ToggleMusic()
+        {
+            bool muted = !MusicMuted;
+            if (music != null) music.mute = muted;
+            PlayerPrefs.SetInt(MusicMutedPref, muted ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
         public void SetEngine(float speedPct, float throttle, bool running)
