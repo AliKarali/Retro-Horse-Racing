@@ -71,6 +71,7 @@ namespace HorseRacer
                 {'=', "00000 00000 11111 00000 11111 00000 00000"},
                 {'$', "00100 01111 10100 01110 00101 11110 00100"},
                 {' ', "00000 00000 00000 00000 00000 00000 00000"},
+                {'v', "00000 00000 10001 10001 10001 01010 00100"},
             };
         }
 
@@ -86,7 +87,7 @@ namespace HorseRacer
             int cx = x;
             foreach (char raw in text)
             {
-                char ch = char.ToUpperInvariant(raw);
+                char ch = glyphs.ContainsKey(raw) ? raw : char.ToUpperInvariant(raw);
                 string g;
                 if (glyphs.TryGetValue(ch, out g))
                 {

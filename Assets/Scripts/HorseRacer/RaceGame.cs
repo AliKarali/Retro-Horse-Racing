@@ -10,6 +10,7 @@ namespace HorseRacer
     public class RaceGame : MonoBehaviour
     {
         // ------------------------------------------------------------ screen / camera
+        public const string GameVersion = "v0.0.1";
         public const int W = 384, H = 216, Horizon = H / 2;
         const float FieldOfView = 100f;
         const float CameraHeight = 1000f;
@@ -835,7 +836,7 @@ namespace HorseRacer
             if (Mathf.FloorToInt(Time.time * 2.5f) % 2 == 0)
                 canvas.TextCentered("PRESS ENTER TO RACE", W / 2, 202, 1, Yellow, Ink);
 
-            string ver = "V" + Application.version;
+            string ver = GameVersion;
             canvas.TextOutline(ver, W - 4 - canvas.TextWidth(ver, 1), H - 11, 1, C(0xb0a8c8), Ink);
         }
 
