@@ -2,7 +2,10 @@
 
 A pseudo-3D, 16-bit style racer in which you drive a horse that behaves like a car: its legs spin like wheels (with hubcaps), it has brake lights, a chrome exhaust that backfires on gear shifts, a 5-gear engine sound, tyre screech and a horn.
 
-Every graphic and sound is generated in code. There are no assets to import.
+Every graphic and sound effect is generated in code. The only asset is the background music (`Assets/Resources/Music`), which loops for as long as the game runs.
+
+## Download
+Get the Windows installer (`RetroHorseRacing-vX.Y.Z-Setup.exe`) from the [Releases](https://github.com/AliKarali/Retro-Horse-Racing/releases) page.
 
 ## Opening the project
 1. Install **Unity 6** (any 6000.x version, or 2022.3 LTS) through Unity Hub.
@@ -10,7 +13,7 @@ Every graphic and sound is generated in code. There are no assets to import.
 3. On first import, `Assets/Scenes/Main.unity` is created and opened automatically. If it isn't, use the menu **HorsePower → Create Main Scene**.
 4. Press **Play**. The game also starts in an empty scene because it bootstraps itself.
 
-To build a standalone game, use **File → Build Profiles / Build Settings → Build**. The scene is already in the build list.
+To build the Windows game, use the menu **HorsePower → Build Windows** (output: `Builds/Windows`). To package it, compile `Installer/HorsePower.iss` with [Inno Setup](https://jrsoftware.org/isinfo.php): `ISCC.exe Installer\HorsePower.iss` (output: `Builds/Installer`).
 
 ## Controls
 | Key | Action |
@@ -41,7 +44,7 @@ To build a standalone game, use **File → Build Profiles / Build Settings → B
 | `Backgrounds.cs` | Parallax skies and backgrounds for each zone |
 | `HorseDrawer.cs` | The horse "car" (rear view in the race, side view on the title screen) |
 | `Effects.cs` | Explosions, smoke, dust, exhaust, dizzy stars, screen shake |
-| `GameAudio.cs` | Real-time engine synthesizer and generated sound effects |
+| `GameAudio.cs` | Looping background music, real-time engine synthesizer and generated sound effects |
 | `PixelBuffer.cs`, `PixelFont.cs` | Software renderer and 5×7 bitmap font |
 | `GameInput.cs` | Keyboard input (old or new Input System) and the best-times table |
 

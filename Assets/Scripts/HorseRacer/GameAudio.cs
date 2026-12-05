@@ -62,9 +62,11 @@ namespace HorseRacer
     public class GameAudio : MonoBehaviour
     {
         const int SR = 44100;
+        const string MusicResource = "Music/stridsfordon-menumusic";
+        const float MusicVolume = 0.45f;
 
         public EngineSynth Engine;
-        AudioSource sfx, screech, rumble;
+        AudioSource music, sfx, screech, rumble;
         AudioClip explosion, jump, land, beep, go, backfire, horn, fanfare, crashThud, whoosh;
 
         static System.Random rng = new System.Random(5);
@@ -72,6 +74,20 @@ namespace HorseRacer
 
         public void Init()
         {
+            // background music: loops for as long as the game runs
+            var musicClip = Resources.Load<AudioClip>(MusicResource);
+            if (musicClip != null)
+            {
+                music = gameObject.AddComponent<AudioSource>();
+                music.clip = musicClip;
+                music.loop = true;
+                music.volume = MusicVolume;
+                music.spatialBlend = 0;
+                music.priority = 0;
+                music.Play();
+            }
+            else Debug.LogWarning("HorsePower: music not found at Resources/" + MusicResource);
+
             // engine
             var engGo = new GameObject("Engine");
             engGo.transform.SetParent(transform, false);
