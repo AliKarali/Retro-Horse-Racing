@@ -14,7 +14,7 @@ namespace HorseRacer
     public partial class RaceGame : MonoBehaviour
     {
         // ------------------------------------------------------------ screen / camera
-        public const string GameVersion = "v0.1.0";
+        public const string GameVersion = "v0.1.1";
         public const int W = 384, H = 216, Horizon = H / 2;
         const float FieldOfView = 100f;
         const float CameraHeight = 1000f;
@@ -606,6 +606,7 @@ namespace HorseRacer
         float RacerAlpha(Racer r)
         {
             if (r.State == RState.Crashed) return (Mathf.FloorToInt(r.StateTime * 12f) % 2 == 0) ? 1f : 0.35f;
+            if (r.Ghost) return 0.3f + 0.7f * (0.5f + 0.5f * Mathf.Sin(Time.time * 18f)); // overlapping another horse
             if (r.Invuln > 0) return (Mathf.FloorToInt(r.Invuln * 14f) % 2 == 0) ? 1f : 0.45f;
             return 1f;
         }
@@ -626,7 +627,6 @@ namespace HorseRacer
             }
 
             if (Exploding(player)) return; // blown up!
-            if (player.Ghost) return;      // inside another horse: invisible until they separate
 
             var pose = PoseOf(player, RacerAlpha(player));
             // slight sideways shake on bumps when off-road
@@ -650,7 +650,7 @@ namespace HorseRacer
 
         void DrawOpponent(Racer r, Segment s)
         {
-            if (Exploding(r) || r.Ghost) return;
+            if (Exploding(r)) return;
             Vector2 p; float scale, clip;
             if (!ScreenPos(r.Z, r.X, out p, out scale, out clip)) return;
 
