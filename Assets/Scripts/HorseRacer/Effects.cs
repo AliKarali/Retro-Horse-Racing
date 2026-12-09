@@ -61,6 +61,43 @@ namespace HorseRacer
             }
         }
 
+        /// <summary>An explosion somewhere down the road: no flash or shake, scaled with distance.</summary>
+        public void SmallExplosion(float x, float y, float scale)
+        {
+            scale = Mathf.Clamp(scale, 0.15f, 1.2f);
+            Spawn(PType.Ring, x, y, 0, 0, 0.4f, 3 * scale, PixelBuffer.C(0xfff3c4), 120 * scale);
+            int n = Mathf.Max(6, (int)(24 * scale));
+            for (int i = 0; i < n; i++)
+            {
+                float a = R() * Mathf.PI * 2, sp = (20 + R() * 70) * scale;
+                Spawn(PType.Fire, x + RS() * 4 * scale, y + RS() * 4 * scale, Mathf.Cos(a) * sp, Mathf.Sin(a) * sp * 0.7f - 20 * scale, 0.3f + R() * 0.4f, (3 + R() * 7) * scale, default(Color32), 8 * scale);
+            }
+            for (int i = 0; i < n / 2; i++)
+            {
+                float a = R() * Mathf.PI * 2, sp = (10 + R() * 30) * scale;
+                Spawn(PType.Smoke, x + RS() * 6 * scale, y - R() * 6 * scale, Mathf.Cos(a) * sp, (-35 - R() * 35) * scale, 0.7f + R() * 0.5f, (3 + R() * 4) * scale, PixelBuffer.C(0x4a4a4a), 6 * scale);
+            }
+            for (int i = 0; i < n; i++)
+            {
+                float a = R() * Mathf.PI * 2, sp = (50 + R() * 150) * scale;
+                Spawn(PType.Spark, x, y, Mathf.Cos(a) * sp, Mathf.Sin(a) * sp, 0.2f + R() * 0.3f, 1, PixelBuffer.C(0xffee58));
+            }
+        }
+
+        /// <summary>Sparks spraying sideways (tank grinding on a wall).</summary>
+        public void Sparks(float x, float y, float dir)
+        {
+            for (int i = 0; i < 4; i++)
+                Spawn(PType.Spark, x + RS() * 3, y + RS() * 3, dir * (40 + R() * 120), -20 - R() * 80, 0.2f + R() * 0.3f, 1, R() < 0.5f ? PixelBuffer.C(0xffee58) : PixelBuffer.C(0xffffff));
+        }
+
+        /// <summary>Blue-white nitrous flame puffs from the exhaust.</summary>
+        public void BoostFlame(float x, float y)
+        {
+            for (int i = 0; i < 2; i++)
+                Spawn(PType.Fire, x + RS() * 2, y + 2, RS() * 10, 30 + R() * 30, 0.12f + R() * 0.1f, 2 + R() * 2, default(Color32), 6);
+        }
+
         public void DizzyStars(float x, float y)
         {
             for (int i = 0; i < 4; i++)

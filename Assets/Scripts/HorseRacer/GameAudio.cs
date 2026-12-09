@@ -67,14 +67,19 @@ namespace HorseRacer
         const string MusicMutedPref = "HorsePower_MusicMuted";
 
         public EngineSynth Engine;
-        AudioSource music, sfx, screech, rumble;
+        AudioSource music, sfx, screech, rumble, grind;
         AudioClip explosion, jump, land, beep, go, backfire, horn, fanfare, crashThud, whoosh;
+        AudioClip scream, missile, boost, fall, checkpoint, clank, drop, morph, lose, click, gunshot;
+        float musicVol = 0.8f, sfxVol = 0.8f;
+        float engineFreqMul = 1f;
 
         static System.Random rng = new System.Random(5);
         static float N() { return (float)rng.NextDouble() * 2f - 1f; }
 
         public void Init()
         {
+            musicVol = Progress.MusicVolume;
+            sfxVol = Progress.SfxVolume;
             // background music: loops for as long as the game runs
             var musicClip = Resources.Load<AudioClip>(MusicResource);
             if (musicClip != null)
@@ -82,7 +87,7 @@ namespace HorseRacer
                 music = gameObject.AddComponent<AudioSource>();
                 music.clip = musicClip;
                 music.loop = true;
-                music.volume = MusicVolume;
+                music.volume = MusicVolume * musicVol;
                 music.spatialBlend = 0;
                 music.priority = 0;
                 music.mute = PlayerPrefs.GetInt(MusicMutedPref, 0) == 1;
@@ -113,6 +118,11 @@ namespace HorseRacer
             rumble.loop = true; rumble.volume = 0; rumble.spatialBlend = 0;
             rumble.Play();
 
+            grind = gameObject.AddComponent<AudioSource>();
+            grind.clip = MakeGrind();
+            grind.loop = true; grind.volume = 0; grind.spatialBlend = 0;
+            grind.Play();
+
             explosion = MakeExplosion();
             jump = MakeJump();
             land = MakeLand();
@@ -123,6 +133,35 @@ namespace HorseRacer
             fanfare = MakeFanfare();
             crashThud = MakeLand();
             whoosh = MakeWhoosh();
+            scream = MakeScream();
+            missile = MakeMissile();
+            boost = MakeBoost();
+            fall = MakeFall();
+            checkpoint = MakeArpeggio("checkpoint", new float[] { 784, 988, 1175, 1568 }, 0.07f);
+            clank = MakeClank();
+            drop = MakeLand();
+            morph = MakeTransform();
+            gunshot = MakeGunshot();
+            lose = MakeArpeggio("lose", new float[] { 523, 466, 415, 349 }, 0.22f);
+            click = MakeTone("click", 880f, 0.04f, 0.3f);
+            sfx.volume = sfxVol;
+        }
+
+        public float MusicVol { get { return musicVol; } }
+        public float SfxVol { get { return sfxVol; } }
+
+        public void SetMusicVolume(float v)
+        {
+            musicVol = Mathf.Clamp01(v);
+            if (music != null) music.volume = MusicVolume * musicVol;
+            Progress.MusicVolume = musicVol;
+        }
+
+        public void SetSfxVolume(float v)
+        {
+            sfxVol = Mathf.Clamp01(v);
+            if (sfx != null) sfx.volume = sfxVol;
+            Progress.SfxVolume = sfxVol;
         }
 
         /// <summary>True when the background music is muted (remembered between launches).</summary>
@@ -136,6 +175,9 @@ namespace HorseRacer
             PlayerPrefs.Save();
         }
 
+        /// <summary>Pitch multiplier for the engine (a tank rumbles low, a saucer whines high).</summary>
+        public void SetEngineCharacter(float freqMul) { engineFreqMul = freqMul; }
+
         public void SetEngine(float speedPct, float throttle, bool running)
         {
             if (Engine == null) return;
@@ -146,15 +188,28 @@ namespace HorseRacer
             float rpm = g - gear;
             if (speedPct < 0.02f) rpm = 0;
             float freq = 38f + rpm * 95f + gear * 12f + throttle * 10f;
-            Engine.TargetFreq = freq;
+            Engine.TargetFreq = freq * engineFreqMul;
             Engine.Throttle = throttle;
-            Engine.TargetVol = running ? 0.22f + 0.12f * throttle + speedPct * 0.08f : 0f;
+            Engine.TargetVol = running ? (0.22f + 0.12f * throttle + speedPct * 0.08f) * sfxVol : 0f;
         }
 
-        public void SetScreech(float v) { if (screech != null) screech.volume = Mathf.Lerp(screech.volume, Mathf.Clamp01(v) * 0.35f, 0.25f); }
-        public void SetRumble(float v) { if (rumble != null) rumble.volume = Mathf.Lerp(rumble.volume, Mathf.Clamp01(v) * 0.5f, 0.25f); }
+        public void SetScreech(float v) { if (screech != null) screech.volume = Mathf.Lerp(screech.volume, Mathf.Clamp01(v) * 0.35f * sfxVol, 0.25f); }
+        public void SetRumble(float v) { if (rumble != null) rumble.volume = Mathf.Lerp(rumble.volume, Mathf.Clamp01(v) * 0.5f * sfxVol, 0.25f); }
+        public void SetGrind(float v) { if (grind != null) grind.volume = Mathf.Lerp(grind.volume, Mathf.Clamp01(v) * 0.45f * sfxVol, 0.3f); }
 
-        public void Explosion() { sfx.PlayOneShot(explosion, 1f); sfx.PlayOneShot(crashThud, 0.8f); }
+        public void Explosion() { Explosion(1f); }
+        public void Explosion(float vol) { sfx.PlayOneShot(explosion, vol); sfx.PlayOneShot(crashThud, 0.8f * vol); }
+        public void Scream(float vol = 0.8f) { sfx.PlayOneShot(scream, vol); }
+        public void Missile(float vol = 0.7f) { sfx.PlayOneShot(missile, vol); }
+        public void Boost() { sfx.PlayOneShot(boost, 0.6f); }
+        public void Fall() { sfx.PlayOneShot(fall, 0.6f); }
+        public void Checkpoint() { sfx.PlayOneShot(checkpoint, 0.6f); }
+        public void Clank(float vol = 0.7f) { sfx.PlayOneShot(clank, vol); }
+        public void Drop(float vol = 0.6f) { sfx.PlayOneShot(drop, vol); }
+        public void Gunshot(float vol = 0.7f) { sfx.PlayOneShot(gunshot, vol); }
+        public void Morph() { sfx.PlayOneShot(morph, 0.5f); }
+        public void Lose() { sfx.PlayOneShot(lose, 0.6f); }
+        public void Click() { sfx.PlayOneShot(click, 0.4f); }
         public void Jump() { sfx.PlayOneShot(jump, 0.6f); }
         public void Land() { sfx.PlayOneShot(land, 0.7f); }
         public void Beep() { sfx.PlayOneShot(beep, 0.6f); }
@@ -319,6 +374,165 @@ namespace HorseRacer
                 d[i] = lp * 3f * bump;
             }
             return Clip("rumble", d);
+        }
+
+        static AudioClip MakeGrind()
+        {
+            int n = SR;
+            var d = new float[n];
+            float lp = 0;
+            double ph = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / SR;
+                lp += (N() - lp) * 0.35f;
+                ph += (140f + Mathf.Sin(t * 2 * Mathf.PI * 11f) * 30f) / SR;
+                float saw = (float)(ph % 1.0) * 2f - 1f;
+                d[i] = (lp * 0.6f + saw * 0.35f) * (0.7f + 0.3f * Mathf.Abs(Mathf.Sin(t * 2 * Mathf.PI * 23f)));
+            }
+            return Clip("grind", d);
+        }
+
+        /// <summary>A horse whinny pushed into a scream: wobbling, falling pitch with breathy noise.</summary>
+        static AudioClip MakeScream()
+        {
+            float len = 0.9f;
+            int n = (int)(SR * len);
+            var d = new float[n];
+            double ph = 0;
+            float lp = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / SR;
+                float f = 950f - 420f * (t / len) + Mathf.Sin(t * 2 * Mathf.PI * 22f) * 90f * (0.4f + t);
+                ph += f / SR;
+                float env = Mathf.Min(1, t * 30f) * Mathf.Pow(1 - t / len, 0.6f);
+                float saw = (float)(ph % 1.0) * 2f - 1f;
+                lp += (N() - lp) * 0.3f;
+                d[i] = (saw * 0.45f + Mathf.Sin((float)(ph * 2 * Mathf.PI * 2)) * 0.2f + lp * 0.25f) * env;
+            }
+            return Clip("scream", d);
+        }
+
+        static AudioClip MakeMissile()
+        {
+            float len = 1.1f;
+            int n = (int)(SR * len);
+            var d = new float[n];
+            float lp = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / SR;
+                float env = (t < 0.05f ? t / 0.05f : 1f) * Mathf.Exp(-t * 2.2f);
+                lp += (N() - lp) * (0.05f + 0.25f * Mathf.Exp(-t * 3f));
+                float pop = t < 0.06f ? N() * (1 - t / 0.06f) : 0;
+                d[i] = Mathf.Clamp(lp * 2.6f * env + pop, -1, 1);
+            }
+            return Clip("missile", d);
+        }
+
+        static AudioClip MakeBoost()
+        {
+            float len = 0.7f;
+            int n = (int)(SR * len);
+            var d = new float[n];
+            float lp = 0;
+            double ph = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / SR;
+                float env = Mathf.Min(1, t * 40f) * (1 - t / len);
+                lp += (N() - lp) * 0.15f;
+                ph += (80f + 300f * t) / SR;
+                d[i] = (lp * 2f + Mathf.Sin((float)(ph * 2 * Mathf.PI)) * 0.5f) * env;
+            }
+            return Clip("boost", d);
+        }
+
+        static AudioClip MakeFall()
+        {
+            float len = 1.2f;
+            int n = (int)(SR * len);
+            var d = new float[n];
+            double ph = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / SR;
+                float f = 1400f * Mathf.Pow(0.18f, t / len);
+                ph += f / SR;
+                float env = Mathf.Min(1, t * 50f) * Mathf.Min(1, (len - t) * 8f);
+                d[i] = Mathf.Sin((float)(ph * 2 * Mathf.PI)) * 0.4f * env;
+            }
+            return Clip("fall", d);
+        }
+
+        static AudioClip MakeArpeggio(string name, float[] notes, float noteLen)
+        {
+            int per = (int)(SR * noteLen);
+            int n = per * notes.Length + SR / 5;
+            var d = new float[n];
+            for (int k = 0; k < notes.Length; k++)
+            {
+                float hold = k == notes.Length - 1 ? noteLen + 0.2f : noteLen;
+                int len = (int)(SR * hold);
+                for (int i = 0; i < len && k * per + i < n; i++)
+                {
+                    float t = (float)i / SR;
+                    float env = Mathf.Min(1, t * 150f) * Mathf.Min(1, (hold - t) * 20f);
+                    float sq = (t * notes[k]) % 1f < 0.5f ? 1 : -1;
+                    d[k * per + i] += sq * 0.22f * env;
+                }
+            }
+            return Clip(name, d);
+        }
+
+        static AudioClip MakeClank()
+        {
+            float len = 0.35f;
+            int n = (int)(SR * len);
+            var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / SR;
+                float env = Mathf.Exp(-t * 14f);
+                float ring = Mathf.Sin(2 * Mathf.PI * 1230f * t) * 0.4f + Mathf.Sin(2 * Mathf.PI * 1870f * t) * 0.3f + Mathf.Sin(2 * Mathf.PI * 620f * t) * 0.3f;
+                d[i] = (ring + (t < 0.01f ? N() : 0)) * env * 0.8f;
+            }
+            return Clip("clank", d);
+        }
+
+        static AudioClip MakeGunshot()
+        {
+            float len = 0.45f;
+            int n = (int)(SR * len);
+            var d = new float[n];
+            float lp = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / SR;
+                lp += (N() - lp) * (0.08f + 0.6f * Mathf.Exp(-t * 40f));
+                float crack = Mathf.Exp(-t * 60f) * N();
+                float thump = Mathf.Sin(2 * Mathf.PI * (120f - 80f * t) * t) * Mathf.Exp(-t * 18f);
+                d[i] = Mathf.Clamp((crack * 0.9f + lp * 1.4f * Mathf.Exp(-t * 9f) + thump * 0.6f), -1, 1);
+            }
+            return Clip("gunshot", d);
+        }
+
+        static AudioClip MakeTransform()
+        {
+            float len = 0.6f;
+            int n = (int)(SR * len);
+            var d = new float[n];
+            double ph = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / SR;
+                float f = 300f + 900f * (t / len) + Mathf.Sin(t * 2 * Mathf.PI * 18f) * 120f;
+                ph += f / SR;
+                float env = Mathf.Min(1, t * 40f) * (1 - t / len);
+                d[i] = Mathf.Sin((float)(ph * 2 * Mathf.PI)) * 0.45f * env;
+            }
+            return Clip("transform", d);
         }
 
         static AudioClip MakeWhoosh()

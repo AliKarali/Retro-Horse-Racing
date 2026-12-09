@@ -25,7 +25,12 @@ namespace HorseRacer
         public static SpriteDef Pine, Pine2, Oak, Bush, Flowers, Mushroom, Palm, Lamp, Chevron, Umbrella, Sailboat;
         public static SpriteDef[] Buildings, Billboards;
         public static SpriteDef Rock, Barrel, Crate, Cone, Hay, Log;
-        public static SpriteDef StartArch, FinishArch;
+        public static SpriteDef StartArch, FinishArch, CheckpointArch;
+        // region scenery
+        public static SpriteDef Cactus, Skull, DeadTree, Silo, Pipe, HazardSign, NeonPost, Tower, Banner, Crystal, SatDish, SnowPine, Ramp, Missile, Bullet;
+        public static SpriteDef[] NeonSigns;
+        // region obstacles
+        public static SpriteDef Tumbleweed, Tombstone, ToxicBarrel, Asteroid, Snowman;
 
         static System.Random rng;
         static bool built;
@@ -71,6 +76,53 @@ namespace HorseRacer
 
             StartArch = new SpriteDef("start", MakeArch("START", 0x1565c0), 2700);
             FinishArch = new SpriteDef("finish", MakeArch("FINISH", 0xc62828), 2700);
+            CheckpointArch = new SpriteDef("checkpoint", MakeArch("CHECKPOINT", 0x2e7d32), 2700);
+
+            Cactus = new SpriteDef("cactus", MakeCactus(), 380, Collide.None, true);
+            Skull = new SpriteDef("skull", MakeSkull(), 220);
+            DeadTree = new SpriteDef("deadtree", MakeDeadTree(), 820, Collide.None, true);
+            Silo = new SpriteDef("silo", MakeSilo(), 1300);
+            Pipe = new SpriteDef("pipe", MakePipe(), 900);
+            HazardSign = new SpriteDef("hazard", MakeHazardSign(), 300);
+            NeonPost = new SpriteDef("neonpost", MakeNeonPost(), 240, Collide.None, true);
+            NeonSigns = new[]
+            {
+                new SpriteDef("neon0", MakeNeonSign("NEIGH", 0xff2bd6), 1100),
+                new SpriteDef("neon1", MakeNeonSign("OATS 24/7", 0x18ffff), 1100),
+                new SpriteDef("neon2", MakeNeonSign("GALLOP", 0xffea00), 1100),
+            };
+            Tower = new SpriteDef("tower", MakeTower(), 1200);
+            Banner = new SpriteDef("banner", MakeBanner(), 300, Collide.None, true);
+            Crystal = new SpriteDef("crystal", MakeCrystal(), 360);
+            SatDish = new SpriteDef("satdish", MakeSatDish(), 700, Collide.None, true);
+            SnowPine = new SpriteDef("snowpine", MakeSnowPine(), 720);
+            Ramp = new SpriteDef("ramp", MakeRamp(), 1700);
+            Missile = new SpriteDef("missile", MakeMissile(), 160);
+            Bullet = new SpriteDef("bullet", MakeBullet(), 70);
+
+            Tumbleweed = new SpriteDef("tumbleweed", MakeTumbleweed(), 300, Collide.Obstacle);
+            Tombstone = new SpriteDef("tombstone", MakeTombstone(), 240, Collide.Obstacle);
+            ToxicBarrel = new SpriteDef("toxic", MakeToxicBarrel(), 210, Collide.Obstacle);
+            Asteroid = new SpriteDef("asteroid", MakeAsteroid(), 330, Collide.Obstacle);
+            Snowman = new SpriteDef("snowman", MakeSnowman(), 240, Collide.Obstacle);
+        }
+
+        /// <summary>Obstacles typical for each region (used for track placement and the outlaw's drops).</summary>
+        public static SpriteDef[] ObstaclePool(int region)
+        {
+            switch (region)
+            {
+                case Regions.SunsetCity: return new[] { Cone, Barrel, Crate, Cone };
+                case Regions.WhisperForest: return new[] { Rock, Hay, Rock, Crate };
+                case Regions.SunnyBeach: return new[] { Rock, Barrel, Crate, Hay };
+                case Regions.Desert: return new[] { Tumbleweed, Rock, Tumbleweed, Barrel };
+                case Regions.DeadForest: return new[] { Tombstone, Rock, Tombstone, Crate };
+                case Regions.Facility: return new[] { ToxicBarrel, Barrel, Crate, Cone };
+                case Regions.NeonCity: return new[] { Cone, Barrel, Crate, ToxicBarrel };
+                case Regions.Kingdom: return new[] { Hay, Crate, Barrel, Hay };
+                case Regions.Space: return new[] { Asteroid, Crate, Asteroid, Asteroid };
+                default: return new[] { Snowman, Rock, Snowman, Crate };
+            }
         }
 
         // ------------------------------------------------------------ helpers
@@ -314,6 +366,307 @@ namespace HorseRacer
             int sw = PixelFont.Width(small);
             PixelFont.Draw(b, small, 48 - sw / 2, 28, 1, C(fg));
             Outline(b, 0x1a1a1a);
+            return b;
+        }
+
+
+        // ------------------------------------------------------------ region scenery
+
+        static PixelBuffer MakeCactus()
+        {
+            var b = new PixelBuffer(32, 56);
+            Color32 g = C(0x2e8b3a), l = C(0x5cbf5a), d = C(0x1f6328);
+            b.FillRect(12, 6, 9, 50, g);
+            b.FillEllipse(16.5f, 7, 4.5f, 4, g);
+            b.FillRect(13, 8, 2, 46, l);
+            b.FillRect(4, 18, 8, 5, g); b.FillRect(4, 8, 5, 14, g); b.FillEllipse(6.5f, 8, 2.5f, 2.5f, g);
+            b.FillRect(21, 26, 7, 5, g); b.FillRect(24, 14, 5, 16, g); b.FillEllipse(26.5f, 14, 2.5f, 2.5f, g);
+            for (int y = 10; y < 54; y += 5) { b.Set(19, y, d); b.Set(15, y + 2, d); }
+            b.FillEllipse(17, 4, 2, 2, C(0xff4081));
+            Outline(b, 0x0f3315);
+            return b;
+        }
+
+        static PixelBuffer MakeSkull()
+        {
+            var b = new PixelBuffer(28, 14);
+            Color32 bone = C(0xefe6d2), shade = C(0xc8bba0);
+            b.FillEllipse(9, 7, 7, 6, bone);
+            b.FillRect(4, 9, 10, 4, bone);
+            b.FillEllipse(7, 7, 1.5f, 2, C(0x3e2723));
+            b.FillEllipse(12, 7, 1.5f, 2, C(0x3e2723));
+            b.ThickLine(15, 5, 26, 2, 2, shade);
+            b.ThickLine(15, 9, 26, 12, 2, shade);
+            Outline(b, 0x5d4a35);
+            return b;
+        }
+
+        static PixelBuffer MakeDeadTree()
+        {
+            var b = new PixelBuffer(56, 80);
+            Color32 bark = C(0x4a3f3a), light = C(0x6b5d55);
+            b.ThickLine(28, 79, 27, 20, 7, bark);
+            b.ThickLine(27, 50, 12, 30, 4, bark);
+            b.ThickLine(12, 30, 6, 14, 2.5f, bark);
+            b.ThickLine(12, 30, 18, 16, 2, bark);
+            b.ThickLine(27, 40, 44, 22, 4, bark);
+            b.ThickLine(44, 22, 50, 8, 2.5f, bark);
+            b.ThickLine(44, 22, 38, 10, 2, bark);
+            b.ThickLine(27, 22, 26, 4, 3, bark);
+            b.ThickLine(26, 60, 26, 24, 2, light);
+            b.FillEllipse(25, 64, 2, 3, C(0x1a1414));
+            Outline(b, 0x1a1414);
+            return b;
+        }
+
+        static PixelBuffer MakeSilo()
+        {
+            var b = new PixelBuffer(64, 96);
+            Color32 m = C(0x9aa3a8), d = C(0x6b7378), l = C(0xc4ccd0);
+            b.FillRect(6, 20, 52, 76, m);
+            b.FillEllipse(32, 20, 26, 12, m);
+            b.FillRect(46, 20, 12, 76, d);
+            b.FillRect(10, 20, 4, 76, l);
+            for (int y = 30; y < 96; y += 14) b.FillRect(6, y, 52, 2, d);
+            b.FillRect(14, 44, 36, 8, C(0xfdd835));
+            for (int x = 14; x < 50; x += 6) b.FillQuad(x, 44, x + 3, 44, x + 1, 52, x - 2, 52, C(0x212121));
+            b.FillRect(28, 0, 3, 12, d);
+            Outline(b, 0x263238);
+            return b;
+        }
+
+        static PixelBuffer MakePipe()
+        {
+            var b = new PixelBuffer(96, 48);
+            Color32 p = C(0x8d6e63), d = C(0x5d4037), l = C(0xbcaaa4);
+            b.FillRect(0, 14, 96, 12, p);
+            b.FillRect(0, 15, 96, 2, l);
+            b.FillRect(0, 23, 96, 3, d);
+            for (int x = 8; x < 96; x += 28) { b.FillRect(x, 12, 5, 16, d); b.FillRect(x + 1, 26, 3, 22, C(0x455a64)); }
+            b.FillEllipse(80, 30, 5, 3, C(0x76ff03));
+            Outline(b, 0x2b1d18);
+            return b;
+        }
+
+        static PixelBuffer MakeHazardSign()
+        {
+            var b = new PixelBuffer(28, 40);
+            b.FillRect(12, 22, 4, 18, C(0x757575));
+            b.FillQuad(14, 0, 28, 14, 14, 28, 0, 14, C(0xfdd835));
+            b.FillRect(13, 7, 2, 10, C(0x212121));
+            b.FillRect(13, 19, 2, 2, C(0x212121));
+            Outline(b, 0x212121);
+            return b;
+        }
+
+        static PixelBuffer MakeNeonPost()
+        {
+            var b = new PixelBuffer(24, 80);
+            Color32 pole = C(0x2a2340);
+            b.FillRect(3, 72, 6, 8, C(0x14101e));
+            b.FillRect(4, 10, 3, 64, pole);
+            b.FillRect(4, 8, 16, 3, pole);
+            b.FillRect(14, 11, 9, 3, C(0x18ffff));
+            b.FillRect(5, 14, 1, 56, C(0xff2bd6));
+            Outline(b, 0x05030a);
+            return b;
+        }
+
+        static PixelBuffer MakeNeonSign(string text, int col)
+        {
+            var b = new PixelBuffer(96, 60);
+            b.FillRect(14, 34, 4, 26, C(0x2a2340));
+            b.FillRect(78, 34, 4, 26, C(0x2a2340));
+            b.FillRect(0, 0, 96, 36, C(0x120a20));
+            b.RectOutline(1, 1, 94, 34, C(col));
+            b.RectOutline(3, 3, 90, 30, PixelBuffer.Shade(C(col), 0.6f));
+            int sc = PixelFont.Width(text) * 2 > 84 ? 1 : 2;
+            int tw = PixelFont.Width(text) * sc;
+            PixelFont.Draw(b, text, 48 - tw / 2, 18 - 7 * sc / 2, sc, C(col));
+            Outline(b, 0x05030a);
+            return b;
+        }
+
+        static PixelBuffer MakeTower()
+        {
+            var b = new PixelBuffer(48, 110);
+            Color32 st = C(0xb0a999), d = C(0x857e70), l = C(0xd6d0c2);
+            b.FillRect(6, 30, 36, 80, st);
+            b.FillRect(34, 30, 8, 80, d);
+            for (int x = 4; x < 44; x += 8) b.FillRect(x, 22, 6, 9, st);
+            b.FillRect(4, 28, 40, 4, d);
+            for (int y = 38; y < 110; y += 8)
+                for (int x = 6 + ((y / 8) % 2) * 4; x < 42; x += 8) b.FillRect(x, y, 1, 4, d);
+            b.FillRect(20, 50, 8, 12, C(0x263238));
+            b.FillEllipse(24, 50, 4, 3, C(0x263238));
+            b.FillRect(20, 92, 8, 18, C(0x4e342e));
+            b.FillRect(23, 0, 2, 22, C(0x5d4037));
+            b.FillTriangle(25, 1, 25, 11, 40, 6, C(0xc62828));
+            b.FillRect(8, 32, 3, 76, l);
+            Outline(b, 0x3e3a33);
+            return b;
+        }
+
+        static PixelBuffer MakeBanner()
+        {
+            var b = new PixelBuffer(24, 64);
+            b.FillRect(3, 0, 3, 64, C(0x5d4037));
+            b.FillEllipse(4.5f, 1, 2.5f, 2.5f, C(0xffd54f));
+            b.FillRect(6, 4, 16, 30, C(0x1565c0));
+            b.FillTriangle(6, 34, 22, 34, 14, 42, C(0x1565c0));
+            b.FillRect(6, 4, 16, 3, C(0xffd54f));
+            b.FillQuad(14, 12, 18, 18, 14, 26, 10, 18, C(0xffd54f));
+            Outline(b, 0x1a1a2e);
+            return b;
+        }
+
+        static PixelBuffer MakeCrystal()
+        {
+            var b = new PixelBuffer(32, 40);
+            b.FillQuad(10, 10, 16, 0, 20, 12, 14, 40, C(0x7c4dff));
+            b.FillQuad(16, 0, 20, 12, 14, 40, 16, 6, C(0xb388ff));
+            b.FillQuad(2, 22, 8, 16, 12, 26, 8, 40, C(0x00e5ff));
+            b.FillQuad(20, 18, 28, 12, 30, 24, 22, 40, C(0x651fff));
+            b.FillRect(0, 36, 32, 4, C(0x5a5a66));
+            Outline(b, 0x1a0f40);
+            return b;
+        }
+
+        static PixelBuffer MakeSatDish()
+        {
+            var b = new PixelBuffer(48, 56);
+            b.FillRect(20, 30, 6, 26, C(0x90a4ae));
+            b.FillRect(12, 50, 22, 6, C(0x607d8b));
+            b.FillEllipse(22, 22, 20, 15, C(0xeceff1));
+            b.FillEllipse(24, 22, 15, 11, C(0xcfd8dc));
+            b.ThickLine(24, 22, 36, 10, 2, C(0x78909c));
+            b.FillEllipse(37, 9, 2.5f, 2.5f, C(0xff1744));
+            Outline(b, 0x263238);
+            return b;
+        }
+
+        static PixelBuffer MakeSnowPine()
+        {
+            var b = MakePine(0x1d4d32, 0x2c6e47, 0x143a25);
+            Color32 snow = C(0xf5fbff);
+            for (int i = 0; i < 4; i++)
+            {
+                float ty = 2 + i * 18, hw = 9 + i * 4.8f;
+                b.FillTriangle(24, ty, 24 - hw * 0.45f, ty + 12, 24 + hw * 0.45f, ty + 12, snow);
+                b.FillRect((int)(24 - hw), (int)(ty + 26), (int)(hw * 2), 2, snow);
+            }
+            Outline(b, 0x0c2612);
+            return b;
+        }
+
+        static PixelBuffer MakeRamp()
+        {
+            var b = new PixelBuffer(96, 24);
+            b.FillQuad(0, 24, 96, 24, 88, 2, 8, 2, C(0xffb300));
+            for (int x = 0; x < 96; x += 12) b.FillQuad(x, 24, x + 6, 24, x + 8, 2, x + 2, 2, C(0x212121));
+            b.FillRect(8, 2, 80, 3, C(0x18ffff));
+            Outline(b, 0x14101e);
+            return b;
+        }
+
+        static PixelBuffer MakeBullet()
+        {
+            var b = new PixelBuffer(8, 8);
+            b.FillEllipse(4, 4, 4, 4, C(0xffca28));
+            b.FillEllipse(4, 4, 2.2f, 2.2f, C(0xfff8e1));
+            return b;
+        }
+
+        static PixelBuffer MakeMissile()
+        {
+            var b = new PixelBuffer(16, 16);
+            b.FillEllipse(8, 8, 7, 7, C(0xff6d00));
+            b.FillEllipse(8, 8, 4.5f, 4.5f, C(0xfff176));
+            b.FillEllipse(8, 8, 3, 3, C(0x546e7a));
+            b.FillRect(1, 7, 14, 2, C(0x37474f));
+            b.FillRect(7, 1, 2, 14, C(0x37474f));
+            return b;
+        }
+
+        // ------------------------------------------------------------ region obstacles
+
+        static PixelBuffer MakeTumbleweed()
+        {
+            var b = new PixelBuffer(36, 32);
+            Color32 tw = C(0xa1887f), d = C(0x6d4c41);
+            for (int i = 0; i < 40; i++)
+            {
+                float a = R() * Mathf.PI * 2, r = 4 + R() * 12;
+                float x0 = 18 + Mathf.Cos(a) * r, y0 = 16 + Mathf.Sin(a) * r * 0.85f;
+                float a2 = a + 1.2f + R();
+                float x1 = 18 + Mathf.Cos(a2) * (6 + R() * 10), y1 = 16 + Mathf.Sin(a2) * (6 + R() * 9);
+                b.Line(x0, y0, x1, y1, R() < 0.5f ? tw : d);
+            }
+            b.FillRect(0, 30, 36, 2, new Color32(0, 0, 0, 0));
+            Outline(b, 0x3e2723);
+            return b;
+        }
+
+        static PixelBuffer MakeTombstone()
+        {
+            var b = new PixelBuffer(24, 30);
+            Color32 st = C(0x8a8a94), d = C(0x5f5f6a);
+            b.FillRect(2, 10, 20, 20, st);
+            b.FillEllipse(12, 10, 10, 9, st);
+            b.FillRect(16, 6, 6, 24, d);
+            b.FillRect(10, 8, 3, 12, d);
+            b.FillRect(7, 11, 9, 3, d);
+            b.FillRect(0, 27, 24, 3, C(0x4e4a3e));
+            Speckle(b, 0.1f, 0.85f);
+            Outline(b, 0x222228);
+            return b;
+        }
+
+        static PixelBuffer MakeToxicBarrel()
+        {
+            var b = new PixelBuffer(24, 32);
+            b.FillRect(2, 3, 20, 26, C(0xfdd835));
+            b.FillEllipse(12, 29, 10, 2.5f, C(0xc6a700));
+            b.FillEllipse(12, 3, 10, 2.5f, C(0x76ff03));
+            b.FillRect(5, 4, 3, 24, C(0xffee58));
+            b.FillRect(2, 9, 20, 2, C(0x5d4a00));
+            b.FillRect(2, 21, 20, 2, C(0x5d4a00));
+            b.FillEllipse(12, 16, 4, 4, C(0x212121));
+            b.FillEllipse(12, 16, 1.5f, 1.5f, C(0xfdd835));
+            b.FillEllipse(17, 2, 3, 2, C(0x76ff03));
+            Outline(b, 0x2a2400);
+            return b;
+        }
+
+        static PixelBuffer MakeAsteroid()
+        {
+            var b = new PixelBuffer(40, 30);
+            b.FillEllipse(20, 17, 19, 12, C(0x6a5a7a));
+            b.FillEllipse(14, 12, 11, 9, C(0x85759a));
+            b.FillEllipse(27, 15, 8, 7, C(0x5a4a6a));
+            b.FillEllipse(13, 16, 3, 2, C(0x3e3248));
+            b.FillEllipse(25, 11, 2, 1.5f, C(0x3e3248));
+            b.FillEllipse(30, 8, 3, 2, C(0x18ffff));
+            b.FillRect(1, 28, 38, 2, new Color32(0, 0, 0, 0));
+            Speckle(b, 0.1f, 0.8f);
+            Outline(b, 0x1e1626);
+            return b;
+        }
+
+        static PixelBuffer MakeSnowman()
+        {
+            var b = new PixelBuffer(24, 36);
+            Color32 w = C(0xffffff), s = C(0xcfe3f2);
+            b.FillEllipse(12, 27, 10, 9, w);
+            b.FillEllipse(12, 14, 7, 6.5f, w);
+            b.FillEllipse(15, 28, 5, 6, s);
+            b.FillRect(6, 0, 12, 6, C(0x212121));
+            b.FillRect(4, 5, 16, 2, C(0x212121));
+            b.Set(10, 12, C(0x000000)); b.Set(14, 12, C(0x000000));
+            b.FillTriangle(12, 14, 12, 16, 18, 15, C(0xff6d00));
+            b.FillRect(6, 19, 12, 2, C(0xd32f2f));
+            b.Set(12, 25, C(0x212121)); b.Set(12, 29, C(0x212121));
+            Outline(b, 0x37474f);
             return b;
         }
 

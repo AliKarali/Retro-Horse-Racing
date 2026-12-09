@@ -18,26 +18,36 @@ namespace HorseRacer
         public static bool Left { get { return Held(Key.A) || Held(Key.LeftArrow); } }
         public static bool Right { get { return Held(Key.D) || Held(Key.RightArrow); } }
         public static bool Jump { get { return Down(Key.Space); } }
+        public static bool JumpHeld { get { return Held(Key.Space); } }
         public static bool Confirm { get { return Down(Key.Enter) || Down(Key.NumpadEnter) || Down(Key.Space); } }
         public static bool Back { get { return Down(Key.Backspace); } }
-        public static bool Quit { get { return Down(Key.Escape); } }
+        public static bool Pause { get { return Down(Key.Escape); } }
         public static bool ToggleMusic { get { return Down(Key.M); } }
         public static bool Restart { get { return Down(Key.R); } }
         public static bool Horn { get { return Down(Key.H); } }
         public static bool ToggleCrt { get { return Down(Key.C); } }
+        public static bool MenuUp { get { return Down(Key.W) || Down(Key.UpArrow); } }
+        public static bool MenuDown { get { return Down(Key.S) || Down(Key.DownArrow); } }
+        public static bool MenuLeft { get { return Down(Key.A) || Down(Key.LeftArrow); } }
+        public static bool MenuRight { get { return Down(Key.D) || Down(Key.RightArrow); } }
 #else
         public static bool Accelerate { get { return Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow); } }
         public static bool Brake { get { return Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow); } }
         public static bool Left { get { return Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow); } }
         public static bool Right { get { return Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow); } }
         public static bool Jump { get { return Input.GetKeyDown(KeyCode.Space); } }
+        public static bool JumpHeld { get { return Input.GetKey(KeyCode.Space); } }
         public static bool Confirm { get { return Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space); } }
         public static bool Back { get { return Input.GetKeyDown(KeyCode.Backspace); } }
-        public static bool Quit { get { return Input.GetKeyDown(KeyCode.Escape); } }
+        public static bool Pause { get { return Input.GetKeyDown(KeyCode.Escape); } }
         public static bool ToggleMusic { get { return Input.GetKeyDown(KeyCode.M); } }
         public static bool Restart { get { return Input.GetKeyDown(KeyCode.R); } }
         public static bool Horn { get { return Input.GetKeyDown(KeyCode.H); } }
         public static bool ToggleCrt { get { return Input.GetKeyDown(KeyCode.C); } }
+        public static bool MenuUp { get { return Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow); } }
+        public static bool MenuDown { get { return Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow); } }
+        public static bool MenuLeft { get { return Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow); } }
+        public static bool MenuRight { get { return Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow); } }
 #endif
     }
 
