@@ -16,38 +16,70 @@ Get the Windows installer (`RetroHorseRacing-vX.Y.Z-Setup.exe`) from the [Releas
 To build the Windows game, use the menu **HorsePower → Build Windows** (output: `Builds/Windows`). To package it, compile `Installer/HorsePower.iss` with [Inno Setup](https://jrsoftware.org/isinfo.php): `ISCC.exe Installer\HorsePower.iss` (output: `Builds/Installer`).
 
 ## Controls
+The menus work with the mouse or the keyboard.
+
 | Key | Action |
 |---|---|
 | W / ↑ | Accelerate (hold during the countdown to rev the engine) |
 | S / ↓ | Brake (the rump's brake lights come on) |
-| A / D / ← / → | Steer |
-| Space | Jump over obstacles |
+| A / D / ← / → | Steer (and move through menus) |
+| Space | Jump, or the horse's special move (see Horses) |
 | H | Horn |
 | C | Toggle CRT scanlines |
 | R | Restart the race |
 | M | Mute / unmute the music (remembered) |
-| Backspace | Back to the title screen |
-| Esc | Exit the game |
-| Enter | Start / continue |
+| Esc | Pause: resume (3-second countdown), settings or main menu |
+| Backspace | Back to the previous menu / title screen |
+| Enter | Start / confirm |
+
+To quit, choose **QUIT** on the main menu. **SETTINGS** (main menu or pause menu) has music and sound volume sliders and the CRT toggle.
+
+## Modes
+- **Arcade:** the original race through Sunset City, Whisper Forest and Sunny Beach. Your 5 best times are saved.
+- **Timegate:** go as far as you can before the clock runs out. Every checkpoint you pass adds time; the track runs through all 10 regions and gets busier as you go. Your best distance is saved.
+- **Career:** 10 races, one per region: Sunset City, Whisper Forest, Sunny Beach, Desert, Dead Forest, Facility, Neon City, Kingdom, Space and Mountains. Each race is longer than the one before and is against one AI rival, whose position also shows on the progress bar at the top. First to the finish wins, and winning unlocks the rival's horse. Early rivals make lots of mistakes; later ones are more careful. A rival you have passed ignores obstacles and catches up at an average pace.
+
+Neon City has bridges with gaps: hit the ramp fast enough to fly across, or fall and respawn on the far side.
+
+## Horses
+Pick your horse under **HORSES** on the main menu. All but the first are unlocked by winning the career race shown.
+
+| Horse | Unlocked by | Top speed | Special |
+|---|---|---|---|
+| Standard Horse | – | 240 | Jumps |
+| Blue Horse | Race 1 | 240 | None. Why are you blue? |
+| Mustang | Race 2 | 200 | Can't jump. Space starts a screaming charge that smashes obstacles (4 s cooldown) |
+| Sea Horse | Race 3 | 240 | None |
+| No Honor Among Horses | Race 4 | 240 | Fires a bullet forward every 8 seconds |
+| Zombie Horse | Race 5 | 200 | Recovers from crashes faster |
+| Toxic Horse | Race 6 | 280 | Once past 180 km/h, dropping below 180 blows it up |
+| Nitro Horse | Race 7 | 240 / 300 boosting | Space boosts and smashes obstacles; needs 30% fuel to start (fuel gauge on screen) |
+| Armored Horse | Race 8 | 180 | Survives 3 obstacles; walls still destroy it instantly |
+| Alien Horse | Race 9 | 240 / 120 as saucer | Space turns it into a saucer that hovers over obstacles; walls still hurt |
+| CV 9040 BILL | Race 10 | 120 | Never explodes, grinds along walls; Space fires a missile that clears obstacles |
+
+CV 9040 BILL is a Swedish infantry fighting vehicle and a nod to the menu music, which plays in its demonstration video; the version in the game is a remix by Tachy Bunker.
 
 ## Rules
-- The track runs through three zones: **Sunset City → Whisper Forest → Sunny Coast**. The backgrounds cross-fade between zones.
-- Driving on the grass slows you down. Hitting the forest, the buildings or the sea (beyond the grass) counts as hitting a wall.
-- Crashing into a wall or an obstacle (cone, barrel, crate, rock, hay bale, or a fallen log across the whole road) triggers an explosion. Your speed drops to zero, and the sooty horse floats slowly back to the middle of the road, then blinks for a moment while it can't be hit.
-- Every obstacle can be jumped over.
-- The race ends at the FINISH arch. Your time is recorded, and the 5 best times are saved with PlayerPrefs.
+- Driving on the grass slows you down. Hitting the scenery beyond it counts as hitting a wall.
+- Crashing into a wall or an obstacle triggers an explosion. Your speed drops to zero and the horse floats back to the road, then blinks for a moment while it can't be hit.
+- Horses can crash into each other. Two horses left inside each other pulse and can't collide again until they separate.
+- Progress (unlocked horses, selected horse, records, volumes) is saved with PlayerPrefs.
 
 ## Code layout (`Assets/Scripts/HorseRacer`)
 | File | Purpose |
 |---|---|
-| `RaceGame.cs` | Main component: game states, driving physics, collisions, pseudo-3D road projection, HUD |
-| `Track.cs` | Road segments (curves and hills), zones, scenery and obstacle placement |
+| `RaceGame.cs` | Main component: game states, pause, pseudo-3D road projection and rendering |
+| `RaceGame.Racers.cs` | Driving physics for the player and AI rival, horse abilities, collisions, missiles and bullets, AI |
+| `RaceGame.Ui.cs` | Menus (mouse and keyboard), HUD, settings, pause and results screens |
+| `HorseCatalog.cs` | The 11 horses, the 10 regions and saved progress |
+| `Track.cs` | Arcade, career and timegate tracks: curves, hills, bridges, checkpoints, scenery and obstacles |
 | `SpriteFactory.cs` | Procedurally painted pixel-art sprites |
-| `Backgrounds.cs` | Parallax skies and backgrounds for each zone |
-| `HorseDrawer.cs` | The horse "car" (rear view in the race, side view on the title screen) |
+| `Backgrounds.cs` | Parallax skies and backgrounds for each of the 10 regions |
+| `HorseDrawer.cs` | Every horse, from the rear (in the race) and the side (menus) |
 | `Effects.cs` | Explosions, smoke, dust, exhaust, dizzy stars, screen shake |
 | `GameAudio.cs` | Looping background music, real-time engine synthesizer and generated sound effects |
 | `PixelBuffer.cs`, `PixelFont.cs` | Software renderer and 5×7 bitmap font |
 | `GameInput.cs` | Keyboard input (old or new Input System) and the best-times table |
 
-The game renders at 384×216 into a texture that is scaled up with point filtering for crisp pixels. To tune the feel, edit the constants at the top of `RaceGame.cs` (`MaxSpeed`, `Accel`, `JumpVelocity`, `Centrifugal`, …) or the layout in `Track.Build()`.
+The game renders at 384×216 into a texture that is scaled up with point filtering for crisp pixels. To tune the feel, edit the constants at the top of `RaceGame.cs` (`MaxSpeed`, `Accel`, `JumpVelocity`, `Centrifugal`, …) or the track builders in `Track.cs`.
