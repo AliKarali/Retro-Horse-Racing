@@ -14,7 +14,7 @@ namespace HorseRacer
     public partial class RaceGame : MonoBehaviour
     {
         // ------------------------------------------------------------ screen / camera
-        public const string GameVersion = "v0.1.1";
+        public const string GameVersion = "v0.1.2";
         public const int W = 384, H = 216, Horizon = H / 2;
         const float FieldOfView = 100f;
         const float CameraHeight = 1000f;

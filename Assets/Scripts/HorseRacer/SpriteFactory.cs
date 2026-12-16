@@ -610,7 +610,7 @@ namespace HorseRacer
         static PixelBuffer MakeTombstone()
         {
             var b = new PixelBuffer(24, 30);
-            Color32 st = C(0x8a8a94), d = C(0x5f5f6a);
+            Color32 st = C(0x9aa8b8), d = C(0x667489);  // cool blue-slate, lighter than the dark road
             b.FillRect(2, 10, 20, 20, st);
             b.FillEllipse(12, 10, 10, 9, st);
             b.FillRect(16, 6, 6, 24, d);
@@ -675,14 +675,15 @@ namespace HorseRacer
         static PixelBuffer MakeRock()
         {
             var b = new PixelBuffer(40, 28);
-            b.FillEllipse(20, 17, 19, 11, C(0x6d6d6d));
-            b.FillEllipse(14, 12, 11, 9, C(0x8a8a8a));
-            b.FillEllipse(27, 14, 9, 8, C(0x7a7a7a));
-            b.FillEllipse(12, 9, 5, 3, C(0xb0b0b0));
+            // warm reddish-brown so it doesn't melt into the grey asphalt
+            b.FillEllipse(20, 17, 19, 11, C(0x7a5440));
+            b.FillEllipse(14, 12, 11, 9, C(0x9a6b4e));
+            b.FillEllipse(27, 14, 9, 8, C(0x87604a));
+            b.FillEllipse(12, 9, 5, 3, C(0xc89670));
             b.FillRect(1, 26, 38, 2, new Color32(0, 0, 0, 0));
             b.FillEllipse(30, 9, 4, 2, C(0x558b2f));
             Speckle(b, 0.1f, 0.8f);
-            Outline(b, 0x262626);
+            Outline(b, 0x24140c);
             return b;
         }
 
