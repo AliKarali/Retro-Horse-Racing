@@ -69,7 +69,7 @@ namespace HorseRacer
         public EngineSynth Engine;
         AudioSource music, sfx, screech, rumble, grind;
         AudioClip explosion, jump, land, beep, go, backfire, horn, fanfare, crashThud, whoosh;
-        AudioClip scream, missile, boost, fall, checkpoint, clank, drop, morph, lose, click, gunshot;
+        AudioClip scream, missile, boost, fall, checkpoint, clank, drop, morph, lose, click, gunshot, warning;
         float musicVol = 0.8f, sfxVol = 0.8f;
         float engineFreqMul = 1f;
 
@@ -142,6 +142,7 @@ namespace HorseRacer
             drop = MakeLand();
             morph = MakeTransform();
             gunshot = MakeGunshot();
+            warning = MakeTone("warning", 1175f, 0.07f, 0.35f);
             lose = MakeArpeggio("lose", new float[] { 523, 466, 415, 349 }, 0.22f);
             click = MakeTone("click", 880f, 0.04f, 0.3f);
             sfx.volume = sfxVol;
@@ -212,6 +213,7 @@ namespace HorseRacer
         public void Click() { sfx.PlayOneShot(click, 0.4f); }
         public void Jump() { sfx.PlayOneShot(jump, 0.6f); }
         public void Land() { sfx.PlayOneShot(land, 0.7f); }
+        public void Warning() { sfx.PlayOneShot(warning, 0.55f); }
         public void Beep() { sfx.PlayOneShot(beep, 0.6f); }
         public void Go() { sfx.PlayOneShot(go, 0.6f); }
         public void Backfire() { sfx.PlayOneShot(backfire, 0.5f); }

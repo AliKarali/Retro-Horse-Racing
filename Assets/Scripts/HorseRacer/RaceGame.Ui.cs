@@ -270,8 +270,7 @@ namespace HorseRacer
                     int jx = Random.Range(-1, 2), jy = Random.Range(-1, 2);
                     canvas.TextCentered("AAAAAARGH!", W / 2 + jx, 80 + jy, 2, Yellow, Ink);
                 }
-                if (IncomingMissile() && Mathf.FloorToInt(Time.time * 6) % 2 == 0)
-                    canvas.TextCentered("! MISSILE INCOMING !", W / 2, 96, 1, Red, Ink);
+                if (state == State.Racing) DrawProjectileWarning();
                 if (opponent != null && state == State.Racing && opponent.State == RState.Driving)
                 {
                     float d = opponent.Z - player.Z;
@@ -281,11 +280,35 @@ namespace HorseRacer
             }
         }
 
-        bool IncomingMissile()
+        /// <summary>Flashing text plus an arrow on the lane the projectile is in: red if it is going to hit, yellow if it will miss.</summary>
+        void DrawProjectileWarning()
         {
-            foreach (var m in missiles)
-                if (m.Owner != player && m.Z < player.Z && player.Z - m.Z < 30 * Track.SegLen) return true;
-            return false;
+            float eta;
+            Missile m = IncomingProjectile(out eta);
+            bool drawn = m == null && GunDrawn();
+            if (m == null && !drawn) return;
+
+            bool bullet = drawn || m.Bullet;
+            bool fromAhead = !drawn && m.Z > player.Z;
+            float laneX = drawn ? opponent.X : m.X;
+            bool onCourse = Mathf.Abs(laneX - player.X) < (m != null && m.Target != null ? 0.22f : 0.32f);
+            Color32 col = onCourse ? Red : Yellow;
+
+            if (Mathf.FloorToInt(Time.time * 8) % 2 == 0)
+                canvas.TextCentered(bullet ? "! BULLET INCOMING !" : "! ROCKET INCOMING !", W / 2, 98, 2, col, Ink);
+
+            // at the player's depth one road half-width is RoadWidth / CameraHeight half-screens
+            int x = Mathf.RoundToInt(Mathf.Clamp(W / 2f + (laneX - player.X) * Track.RoadWidth / CameraHeight * W / 2f, 10, W - 10));
+            if (fromAhead)
+            {
+                canvas.FillTriangle(x - 9, 118, x + 9, 118, x, 132, Ink);
+                canvas.FillTriangle(x - 7, 119, x + 7, 119, x, 130, col);
+            }
+            else
+            {
+                canvas.FillTriangle(x - 9, H - 1, x + 9, H - 1, x, H - 15, Ink);
+                canvas.FillTriangle(x - 7, H - 2, x + 7, H - 2, x, H - 13, col);
+            }
         }
 
         /// <summary>The race overview: zones, the player (yellow, above) and the opponent (below).</summary>
@@ -410,11 +433,20 @@ namespace HorseRacer
                     }
                 case Ability.Charge:
                     {
-                        bool ready = player.ChargeCd <= 0;
-                        canvas.TextOutline(player.Charging ? "CHARGING!" : (ready ? "CHARGE READY" : "CATCHING BREATH"), x, y - 4, 1, player.Charging ? Yellow : (ready ? Green : Red), Ink);
-                        int bw = 60;
-                        canvas.FillRect(x - 1, y + 6, bw + 2, 5, Ink);
-                        canvas.FillRect(x, y + 7, Mathf.RoundToInt(bw * (1f - Mathf.Clamp01(player.ChargeCd / 4f))), 3, ready ? Green : Yellow);
+                        bool resting = player.ChargeCd > 0;
+                        canvas.TextOutline(player.Charging ? "CHARGING!" : (resting ? "RESTING " + Mathf.CeilToInt(player.ChargeCd) : "CHARGES"), x, y - 8, 1, player.Charging ? Yellow : (resting ? Red : Green), Ink);
+                        if (resting)
+                        {
+                            int bw = 56;
+                            canvas.FillRect(x - 1, y + 3, bw + 2, 7, Ink);
+                            canvas.FillRect(x, y + 4, Mathf.RoundToInt(bw * (1f - Mathf.Clamp01(player.ChargeCd / ChargeRest))), 5, Red);
+                        }
+                        else
+                            for (int i = 0; i < MustangCharges; i++)
+                            {
+                                canvas.FillRect(x - 1 + i * 20, y + 2, 18, 9, Ink);
+                                canvas.FillRect(x + i * 20, y + 3, 16, 7, i < player.Charges ? Green : C(0x3a3348));
+                            }
                         canvas.TextOutline("SPACE: CHARGE", x, y + 14, 1, White, Ink);
                         break;
                     }
@@ -485,7 +517,7 @@ namespace HorseRacer
             else
             {
                 canvas.TextCentered(resultWon ? "YOU WIN!" : "YOU LOSE", W / 2, py + 8, 3, resultWon ? Green : Red, Ink);
-                canvas.TextCentered("RACE " + (careerRace + 1) + ": " + Regions.Names[careerRace], W / 2, py + 32, 1, Cyan, Ink);
+                canvas.TextCentered("RACE " + (careerRace + 1) + ": " + Career.RegionName(careerRace), W / 2, py + 32, 1, Cyan, Ink);
                 canvas.TextCentered("YOUR TIME " + (resultWon ? Records.Format(finalTime) : "--'--\"--"), W / 2, py + 44, 1, White, Ink);
                 if (!resultWon)
                     canvas.TextCentered(opponent.Horse.Name + " GOT THERE FIRST", W / 2, py + 56, 1, Lilac, Ink);
@@ -498,7 +530,7 @@ namespace HorseRacer
                     canvas.TextCentered(h.Name, W / 2, py + 126, 1, White, Ink);
                 }
                 else if (resultWon)
-                    canvas.TextCentered("ALREADY UNLOCKED: " + Horses.All[careerRace + 1].Name, W / 2, py + 60, 1, Lilac, Ink);
+                    canvas.TextCentered("ALREADY UNLOCKED: " + Horses.All[Career.RivalHorse(careerRace)].Name, W / 2, py + 60, 1, Lilac, Ink);
 
                 bool hasNext = resultWon && careerRace + 1 < Progress.CareerRaces;
                 if (hasNext)
@@ -646,8 +678,8 @@ namespace HorseRacer
             if (GameInput.Back || GameInput.Pause) { GoMenu(Menu.Main); return; }
             int n = Horses.All.Length;
             if (horseBrowse < 0) horseBrowse = Progress.SelectedHorse;
-            if (GameInput.MenuLeft) { horseBrowse = (horseBrowse - 1 + n) % n; audioFx.Click(); }
-            if (GameInput.MenuRight) { horseBrowse = (horseBrowse + 1) % n; audioFx.Click(); }
+            if (GameInput.MenuLeft) { horseBrowse = Career.StepHorse(horseBrowse, -1); audioFx.Click(); }
+            if (GameInput.MenuRight) { horseBrowse = Career.StepHorse(horseBrowse, 1); audioFx.Click(); }
             BeginMenu();
 
             canvas.TextCentered("CHOOSE YOUR HORSE", W / 2, 6, 2, Yellow, Ink);
@@ -655,10 +687,11 @@ namespace HorseRacer
             int dx0 = W / 2 - n * 5;
             for (int i = 0; i < n; i++)
             {
-                Color32 c = i == horseBrowse ? Yellow : (Progress.IsUnlocked(i) ? Horses.All[i].Coat : C(0x3a3348));
+                int id = Career.HorseAt(i);
+                Color32 c = id == horseBrowse ? Yellow : (Progress.IsUnlocked(id) ? Horses.All[id].Coat : C(0x3a3348));
                 canvas.FillRect(dx0 + i * 10, 25, 7, 5, Ink);
                 canvas.FillRect(dx0 + i * 10 + 1, 26, 5, 3, c);
-                if (i == Progress.SelectedHorse) canvas.FillRect(dx0 + i * 10 + 2, 32, 3, 2, Green);
+                if (id == Progress.SelectedHorse) canvas.FillRect(dx0 + i * 10 + 2, 32, 3, 2, Green);
             }
 
             HorseDef h = Horses.All[horseBrowse];
@@ -679,11 +712,11 @@ namespace HorseRacer
             else
             {
                 canvas.TextCentered("LOCKED", W / 2, 136, 1, Red, Ink);
-                canvas.TextCentered("WIN CAREER RACE " + horseBrowse + ": " + Regions.Names[horseBrowse - 1], W / 2, 150, 1, White, Ink);
+                canvas.TextCentered("WIN CAREER RACE " + (Career.RaceFor(horseBrowse) + 1) + ": " + Regions.Names[horseBrowse - 1], W / 2, 150, 1, White, Ink);
             }
 
-            if (Button(new RectInt(20, 76, 22, 22), "<", White)) horseBrowse = (horseBrowse - 1 + n) % n;
-            if (Button(new RectInt(W - 42, 76, 22, 22), ">", White)) horseBrowse = (horseBrowse + 1) % n;
+            if (Button(new RectInt(20, 76, 22, 22), "<", White)) horseBrowse = Career.StepHorse(horseBrowse, -1);
+            if (Button(new RectInt(W - 42, 76, 22, 22), ">", White)) horseBrowse = Career.StepHorse(horseBrowse, 1);
             bool selected = Progress.SelectedHorse == horseBrowse;
             string selLabel = !unlocked ? "LOCKED" : (selected ? "SELECTED" : "SELECT");
             if (Button(new RectInt(W / 2 - 104, 196, 96, 13), selLabel, selected ? Green : White, unlocked && !selected))
@@ -706,7 +739,7 @@ namespace HorseRacer
                 int cx = i < 5 ? 14 : W - 14 - colW;
                 int cy = 28 + (i % 5) * 17;
                 bool avail = Progress.IsRaceAvailable(i), won = Progress.IsWon(i);
-                string label = (i + 1) + " " + Regions.Names[i];
+                string label = (i + 1) + " " + Career.RegionName(i);
                 var r = new RectInt(cx, cy, colW, bh);
                 // draw the button with a left-aligned label and a status tag
                 if (Button(r, "", White, avail)) { StartRace(GameMode.Career, i); return; }
@@ -715,7 +748,7 @@ namespace HorseRacer
                 string tag = won ? "WON" : (avail ? "NEW" : "LOCKED");
                 Color32 tc = won ? Green : (avail ? Yellow : Grey);
                 canvas.TextOutline(tag, cx + colW - 6 - canvas.TextWidth(tag, 1), cy + 4, 1, tc, Ink);
-                canvas.FillRect(cx + 2, cy + 2, 2, bh - 4, C(Regions.BarColors[i]));
+                canvas.FillRect(cx + 2, cy + 2, 2, bh - 4, C(Regions.BarColors[Career.Region(i)]));
             }
 
             // details of the focused race
@@ -725,14 +758,14 @@ namespace HorseRacer
             if (focus < Progress.CareerRaces)
             {
                 int i = focus;
-                HorseDef rival = Horses.All[i + 1];
+                HorseDef rival = Horses.All[Career.RivalHorse(i)];
                 bool avail = Progress.IsRaceAvailable(i);
-                canvas.TextOutline("RACE " + (i + 1) + ": " + Regions.Names[i], 22, py + 6, 1, Yellow, Ink);
+                canvas.TextOutline("RACE " + (i + 1) + ": " + Career.RegionName(i), 22, py + 6, 1, Yellow, Ink);
                 canvas.TextOutline("RIVAL   " + (avail ? rival.Name : "???"), 22, py + 20, 1, White, Ink);
                 canvas.TextOutline("REWARD  " + (avail ? rival.Name : "???"), 22, py + 31, 1, Green, Ink);
                 float len = (1f + 0.12f * i);
                 canvas.TextOutline("LENGTH  " + len.ToString("0.00") + "X ARCADE", 22, py + 42, 1, White, Ink);
-                if (i == Regions.NeonCity) canvas.TextOutline("BRIDGES! KEEP YOUR SPEED UP", 22, py + 53, 1, Red, Ink);
+                if (Career.Region(i) == Regions.NeonCity) canvas.TextOutline("BRIDGES! KEEP YOUR SPEED UP", 22, py + 53, 1, Red, Ink);
                 else canvas.TextOutline("YOU RIDE " + Horses.All[Progress.SelectedHorse].Name, 22, py + 53, 1, Lilac, Ink);
                 if (!avail) canvas.TextOutline("WIN RACE " + i + " FIRST", 22, py + 64, 1, Red, Ink);
                 HorsePortrait(rival, W - 76, py + 62, 0.62f, !avail);

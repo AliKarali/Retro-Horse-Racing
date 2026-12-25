@@ -218,14 +218,14 @@ namespace HorseRacer
         }
         static int arcadeLen;
 
-        /// <summary>Career race N (0..9) is one region; races get longer and more crowded as you progress.</summary>
+        /// <summary>Career race N (0..9) is one region (see Career); races get longer and more crowded as you progress.</summary>
         public void BuildCareer(int race)
         {
             int len = Mathf.RoundToInt(ArcadeLength * (1f + 0.12f * race));
             Begin(1000 + race * 37);
-            BeginZone(race);
+            BeginZone(Career.Region(race));
             Straight(60);
-            GenerateRegion(race, len - 60 - 20);
+            GenerateRegion(Career.Region(race), len - 60 - 20);
             Finish(true);
             obstacleSpacing = 1f - 0.045f * race;
             PlaceObstacles(150, FinishIndex - 60);

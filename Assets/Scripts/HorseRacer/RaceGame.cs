@@ -14,7 +14,7 @@ namespace HorseRacer
     public partial class RaceGame : MonoBehaviour
     {
         // ------------------------------------------------------------ screen / camera
-        public const string GameVersion = "v0.1.2";
+        public const string GameVersion = "v0.2.0";
         public const int W = 384, H = 216, Horizon = H / 2;
         const float FieldOfView = 100f;
         const float CameraHeight = 1000f;
@@ -203,6 +203,7 @@ namespace HorseRacer
             SetupRacers(m == GameMode.Career);
             raceTime = 0; finalTime = 0; finishRank = -1;
             currentZone = -1; zoneBanner = 0;
+            projectileBeep = 0;
             timeLeft = TimegateStartTime; nextCheckpoint = 0; checkpointBanner = 0;
             resultWon = false; unlockedHorse = -1; newBestDistance = false;
             fx.Clear();

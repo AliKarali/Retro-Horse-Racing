@@ -5,7 +5,7 @@ A pseudo-3D, 16-bit style racer in which you drive a horse that behaves like a c
 Every graphic and sound effect is generated in code. The only asset is the background music (`Assets/Resources/Music`), which loops for as long as the game runs.
 
 ## Download
-Get the Windows installer (`RetroHorseRacing-vX.Y.Z-Setup.exe`) from the [Releases](https://github.com/AliKarali/Retro-Horse-Racing/releases) page.
+Get `RetroHorseRacing-vX.Y.Z-Windows.rar` from the [Releases](https://github.com/AliKarali/Retro-Horse-Racing/releases) page, extract it anywhere (WinRAR, 7-Zip or Windows 11) and run `Retro Horse Racing.exe`. There is nothing to install.
 
 ## Opening the project
 1. Install **Unity 6** (any 6000.x version, or 2022.3 LTS) through Unity Hub.
@@ -13,7 +13,7 @@ Get the Windows installer (`RetroHorseRacing-vX.Y.Z-Setup.exe`) from the [Releas
 3. On first import, `Assets/Scenes/Main.unity` is created and opened automatically. If it isn't, use the menu **HorsePower → Create Main Scene**.
 4. Press **Play**. The game also starts in an empty scene because it bootstraps itself.
 
-To build the Windows game, use the menu **HorsePower → Build Windows** (output: `Builds/Windows`). To package it, compile `Installer/HorsePower.iss` with [Inno Setup](https://jrsoftware.org/isinfo.php): `ISCC.exe Installer\HorsePower.iss` (output: `Builds/Installer`).
+To build the Windows game, use the menu **HorsePower → Build Windows** (output: `Builds/Windows`). For a release, copy that folder, rename it to `Retro Horse Racing` and pack it into a RAR, leaving out any `*_DoNotShip` or `*_BackUpThisFolder` folders.
 
 ## Controls
 The menus work with the mouse or the keyboard.
@@ -37,7 +37,22 @@ To quit, choose **QUIT** on the main menu. **SETTINGS** (main menu or pause menu
 ## Modes
 - **Arcade:** the original race through Sunset City, Whisper Forest and Sunny Beach. Your 5 best times are saved.
 - **Timegate:** go as far as you can before the clock runs out. Every checkpoint you pass adds time; the track runs through all 10 regions and gets busier as you go. Your best distance is saved.
-- **Career:** 10 races, one per region: Sunset City, Whisper Forest, Sunny Beach, Desert, Dead Forest, Facility, Neon City, Kingdom, Space and Mountains. Each race is longer than the one before and is against one AI rival, whose position also shows on the progress bar at the top. First to the finish wins, and winning unlocks the rival's horse. Early rivals make lots of mistakes; later ones are more careful. A rival you have passed ignores obstacles and catches up at an average pace.
+- **Career:** 10 races, one per region, each against that region's rival. They run from the slowest rival to the fastest, and every race is longer and has more obstacles than the one before. The rival's position also shows on the progress bar at the top. First to the finish wins, and winning unlocks the rival's horse. Early rivals make lots of mistakes; later ones are more careful. A rival you have passed ignores obstacles and catches up at an average pace.
+
+| Race | Region | Rival |
+|---|---|---|
+| 1 | Kingdom | Armored Horse |
+| 2 | Whisper Forest | Mustang |
+| 3 | Dead Forest | Zombie Horse |
+| 4 | Sunset City | Blue Horse |
+| 5 | Sunny Beach | Sea Horse |
+| 6 | Desert | No Honor Among Horses |
+| 7 | Space | Alien Horse |
+| 8 | Facility | Toxic Horse |
+| 9 | Neon City | Nitro Horse |
+| 10 | Mountains | CV 9040 BILL |
+
+In the final race the CV 9040 never stops firing homing rockets at you, ahead or behind. When a rocket or bullet is coming, a warning flashes, a beep speeds up and an arrow marks its lane (red: it will hit you, yellow: it will miss). Change lanes or jump over it.
 
 Neon City has bridges with gaps: hit the ramp fast enough to fly across, or fall and respawn on the far side.
 
@@ -47,16 +62,16 @@ Pick your horse under **HORSES** on the main menu. All but the first are unlocke
 | Horse | Unlocked by | Top speed | Special |
 |---|---|---|---|
 | Standard Horse | – | 240 | Jumps |
-| Blue Horse | Race 1 | 240 | None. Why are you blue? |
-| Mustang | Race 2 | 200 | Can't jump. Space starts a screaming charge that smashes obstacles (4 s cooldown) |
-| Sea Horse | Race 3 | 240 | None |
-| No Honor Among Horses | Race 4 | 240 | Fires a bullet forward every 8 seconds |
-| Zombie Horse | Race 5 | 200 | Recovers from crashes faster |
-| Toxic Horse | Race 6 | 280 | Once past 180 km/h, dropping below 180 blows it up |
-| Nitro Horse | Race 7 | 240 / 300 boosting | Space boosts and smashes obstacles; needs 30% fuel to start (fuel gauge on screen) |
-| Armored Horse | Race 8 | 180 | Survives 3 obstacles; walls still destroy it instantly |
-| Alien Horse | Race 9 | 240 / 120 as saucer | Space turns it into a saucer that hovers over obstacles; walls still hurt |
-| CV 9040 BILL | Race 10 | 120 | Never explodes, grinds along walls; Space fires a missile that clears obstacles |
+| Armored Horse | Race 1 | 180 | Survives 3 obstacles; walls still destroy it instantly |
+| Mustang | Race 2 | 200 | Can't jump. Space starts a screaming charge that smashes obstacles: 3 charges back to back, then an 8 s rest |
+| Zombie Horse | Race 3 | 200 | Recovers from crashes faster |
+| Blue Horse | Race 4 | 240 | None. Why are you blue? |
+| Sea Horse | Race 5 | 240 | None |
+| No Honor Among Horses | Race 6 | 240 | Fires a bullet forward every 8 seconds |
+| Alien Horse | Race 7 | 240 / 120 as saucer | Space turns it into a saucer that hovers over obstacles; walls still hurt |
+| Toxic Horse | Race 8 | 280 | Once past 180 km/h, dropping below 180 blows it up |
+| Nitro Horse | Race 9 | 240 / 300 boosting | Space boosts and smashes obstacles; needs 30% fuel to start (fuel gauge on screen) |
+| CV 9040 BILL | Race 10 | 200 | Never explodes, grinds along walls; Space fires a missile that clears obstacles |
 
 CV 9040 BILL is a Swedish infantry fighting vehicle and a nod to the menu music, which plays in its demonstration video; the version in the game is a remix by Tachy Bunker.
 

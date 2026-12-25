@@ -48,7 +48,7 @@ namespace HorseRacer
                 "NO SPECIAL ABILITY"),
             H(2, "MUSTANG", 200, Ability.Charge, Look.Mustang, 0x8a4a22, 0xb06a34, 0x5a2c10, 0x1a0e06, 0x2e7d32, "2",
                 "ALL MUSCLE UP FRONT: HUGE FRONT LEGS, TINY BACK LEGS. CAN'T JUMP, BUT CHARGES SCREAMING THROUGH ANYTHING.",
-                "SPACE: SCREAMING CHARGE THAT SMASHES OBSTACLES"),
+                "SPACE: 3 SMASHING CHARGES, THEN AN 8 SEC REST"),
             H(3, "SEA HORSE", 240, Ability.None, Look.Sea, 0x1fa3a0, 0x4fd1c5, 0x0f6e6b, 0xff8a65, 0x0277bd, "3",
                 "FRESH OUT OF THE OCEAN AND STILL A LITTLE DAMP. FINS INCLUDED.",
                 "NO SPECIAL ABILITY"),
@@ -70,7 +70,7 @@ namespace HorseRacer
             H(9, "ALIEN HORSE", 240, Ability.Saucer, Look.Alien, 0x9575cd, 0xb39ddb, 0x5e35b1, 0x76ff03, 0x76ff03, "9",
                 "NOT FROM AROUND HERE. TURNS INTO A SAUCER THAT HOVERS OVER OBSTACLES AND GAPS AT 120 KM/H.",
                 "JUMP: SAUCER MODE - WALLS STILL HURT"),
-            H(10, "CV 9040 BILL", 120, Ability.Tank, Look.Tank, 0x556b2f, 0x6b8e23, 0x3b4a20, 0x2e3a18, 0x1565c0, "10",
+            H(10, "CV 9040 BILL", 200, Ability.Tank, Look.Tank, 0x556b2f, 0x6b8e23, 0x3b4a20, 0x2e3a18, 0x1565c0, "10",
                 "A SWEDISH INFANTRY FIGHTING VEHICLE. IT IS A REFERENCE TO MAIN BACKGROUND MUSIC WHICH ACTUALLY PLAYS IN THE ARMORED VEHICLES DEMONSTRATION VIDEO. THE VERSION IN THE GAME IS A REMIX MADE BY TACHY BUNKER.",
                 "JUMP: FIRES A BILL MISSILE"),
         };
@@ -95,6 +95,42 @@ namespace HorseRacer
         };
     }
 
+    /// <summary>
+    /// The career: each race is one region against that region's rival, ordered from the slowest rival to the
+    /// fastest, with the CV 9040 as the final boss. The rival of region R is horse R + 1.
+    /// </summary>
+    public static class Career
+    {
+        static readonly int[] RegionOrder =
+        {
+            Regions.Kingdom,        // Armored 180
+            Regions.WhisperForest,  // Mustang 200
+            Regions.DeadForest,     // Zombie 200
+            Regions.SunsetCity,     // Blue 240
+            Regions.SunnyBeach,     // Sea 240
+            Regions.Desert,         // Outlaw 240 + gun
+            Regions.Space,          // Alien 240 + saucer
+            Regions.Facility,       // Toxic 280
+            Regions.NeonCity,       // Nitro 300
+            Regions.Mountains       // CV 9040: rockets
+        };
+
+        public static int Region(int race) { return RegionOrder[race]; }
+        public static string RegionName(int race) { return Regions.Names[RegionOrder[race]]; }
+        /// <summary>The horse you race against, and win.</summary>
+        public static int RivalHorse(int race) { return RegionOrder[race] + 1; }
+        /// <summary>The race that unlocks a horse (-1 for the standard horse).</summary>
+        public static int RaceFor(int horse) { return System.Array.IndexOf(RegionOrder, horse - 1); }
+        /// <summary>The horse a number of steps along in the order they are unlocked.</summary>
+        public static int StepHorse(int horse, int step)
+        {
+            int n = Horses.All.Length;
+            int pos = (RaceFor(horse) + 1 + step + n) % n;
+            return HorseAt(pos);
+        }
+        public static int HorseAt(int pos) { return pos == 0 ? 0 : RivalHorse(pos - 1); }
+    }
+
     /// <summary>Career progress, selected horse, settings and Timegate best — all in PlayerPrefs.</summary>
     public static class Progress
     {
@@ -109,18 +145,19 @@ namespace HorseRacer
 
         static int Won { get { return PlayerPrefs.GetInt(WonKey, 0); } }
 
-        public static bool IsWon(int race) { return (Won & (1 << race)) != 0; }
+        // wins are stored per rival horse, so saves survive changes to the race order
+        public static bool IsWon(int race) { return IsUnlocked(Career.RivalHorse(race)); }
 
         public static void SetWon(int race)
         {
-            PlayerPrefs.SetInt(WonKey, Won | (1 << race));
+            PlayerPrefs.SetInt(WonKey, Won | (1 << (Career.RivalHorse(race) - 1)));
             PlayerPrefs.Save();
         }
 
-        public static bool IsRaceAvailable(int race) { return race == 0 || IsWon(race - 1); }
+        public static bool IsRaceAvailable(int race) { return race == 0 || IsWon(race) || IsWon(race - 1); }
 
-        /// <summary>Horse 0 is always available; horse N is the reward for career race N.</summary>
-        public static bool IsUnlocked(int horse) { return horse == 0 || IsWon(horse - 1); }
+        /// <summary>Horse 0 is always available; the others are won by beating them in the career.</summary>
+        public static bool IsUnlocked(int horse) { return horse == 0 || (Won & (1 << (horse - 1))) != 0; }
 
         public static int SelectedHorse
         {

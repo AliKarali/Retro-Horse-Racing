@@ -18,6 +18,7 @@ namespace HorseRacer
         public float StateTime;
         public float CrashFromX, Invuln, Soot, LegPhase, SteerVis;
         public bool CrashStars;
+        public bool ShotDown;                 // crashed by a projectile: gets a longer grace period afterwards
         public bool ThrottleHeld, BrakeHeld;
         public float Grinding;
         public bool Finished;
@@ -31,13 +32,15 @@ namespace HorseRacer
         public float Fuel = 1f;
         public bool Boosting, Ship, Charging;
         public float ShipT, ShotTimer, MissileCd;
-        public float ChargeT, ChargeCd;       // mustang
+        public int Charges;                   // mustang: charges left before it has to rest
+        public float ChargeT, ChargeCd;
         public bool ToxicArmed;               // toxic horse: passed 180 km/h, must not drop below it
         public bool Ghost;                    // overlapping another horse after a collision: invisible, can't collide again
 
         // AI
         public float TargetX, Skill, Mistake;
         public SpriteInst PlanObs;
+        public readonly HashSet<SpriteInst> Seen = new HashSet<SpriteInst>(), Missed = new HashSet<SpriteInst>();
         public int PlanAction;                // see RaceGame.Plan*
         public bool PlanDone;
         public float WobbleTimer, ShipTimer;
@@ -54,6 +57,7 @@ namespace HorseRacer
         public float Z, X, Speed, Life;
         public Racer Owner;
         public bool Bullet;                   // the outlaw's shot: stopped by obstacles, only hurts horses
+        public Racer Target;                  // homing: drifts towards this racer's lane until it gets close
     }
 
     public partial class RaceGame
@@ -61,6 +65,18 @@ namespace HorseRacer
         Racer player, opponent;
         readonly List<Racer> racers = new List<Racer>();
         readonly List<Missile> missiles = new List<Missile>();
+
+        /// <summary>Chance per obstacle that the rival of career race N doesn't react to it (the armored horse can afford a lot of them).</summary>
+        static readonly float[] RivalMistake = { 0.65f, 0.27f, 0.24f, 0.14f, 0.11f, 0.08f, 0.075f, 0.055f, 0.035f, 0.05f };
+
+        const int MustangCharges = 3;
+        const float ChargeTime = 1.4f, ChargeRest = 8f;
+        const float ShotEvery = 8f, GunWarning = 1f;                  // the outlaw draws a second before he fires
+        const float RocketRange = 300 * Track.SegLen;                 // how far the AI tank shoots at the player
+        const float TankLead = 100 * Track.SegLen;
+        const float RocketClosing = 9000f;                            // speed of an aimed rocket relative to the player
+        const float RocketTurn = 0.35f, RocketLockOff = 0.65f;        // homing: lanes per second, and how many seconds before impact it stops steering
+        float projectileBeep;
 
         const float TimegateStartTime = 35f;
         float timeLeft;
@@ -78,9 +94,9 @@ namespace HorseRacer
             opponent = null;
             if (withOpponent)
             {
-                opponent = NewRacer(Horses.All[careerRace + 1], false);
+                opponent = NewRacer(Horses.All[Career.RivalHorse(careerRace)], false);
                 float k = careerRace / 9f;
-                opponent.Mistake = Mathf.Lerp(0.5f, 0.07f, k);
+                opponent.Mistake = RivalMistake[careerRace];
                 opponent.Skill = Mathf.Lerp(0.9f, 1f, k);
                 opponent.TimeOffset = 0.37f;
                 player.X = -0.4f;
@@ -97,7 +113,8 @@ namespace HorseRacer
                 IsPlayer = isPlayer,
                 Z = playerZ,
                 Armor = h.Ability == Ability.Armor ? 3 : 0,
-                ShotTimer = 8f,
+                ShotTimer = ShotEvery,
+                Charges = MustangCharges,
                 Fuel = 1f,
             };
         }
@@ -164,6 +181,7 @@ namespace HorseRacer
             {
                 UpdateMissiles(dt);
                 CheckRacerContacts();
+                UpdateProjectileWarning(dt);
             }
             else missiles.Clear();
 
@@ -214,7 +232,7 @@ namespace HorseRacer
                         {
                             bool firstTime = !Progress.IsWon(careerRace);
                             Progress.SetWon(careerRace);
-                            if (firstTime) unlockedHorse = careerRace + 1;
+                            if (firstTime) unlockedHorse = Career.RivalHorse(careerRace);
                         }
                         EndRace(won);
                     }
@@ -270,12 +288,17 @@ namespace HorseRacer
             if (r.Invuln > 0) r.Invuln -= dt;
             if (r.MissileCd > 0) r.MissileCd -= dt;
             if (r.Grinding > 0) r.Grinding -= dt;
-            if (r.ChargeCd > 0) r.ChargeCd -= dt;
             if (r.Charging)
             {
                 r.ChargeT -= dt;
                 if (r.ChargeT <= 0) r.Charging = false;
             }
+            if (r.ChargeCd > 0)
+            {
+                r.ChargeCd -= dt;
+                if (r.ChargeCd <= 0) r.Charges = MustangCharges;
+            }
+            else if (r.Charges == 0 && !r.Charging) r.ChargeCd = ChargeRest; // the last charge is over: rest
             r.Soot = Mathf.MoveTowards(r.Soot, 0, dt * 0.6f);
             r.ShipT = Mathf.MoveTowards(r.ShipT, r.Ship ? 1f : 0f, dt * 3f);
 
@@ -368,7 +391,7 @@ namespace HorseRacer
                 r.ShotTimer -= dt;
                 if (r.ShotTimer <= 0)
                 {
-                    r.ShotTimer = 8f;
+                    r.ShotTimer = ShotEvery;
                     FireBullet(r);
                 }
             }
@@ -383,16 +406,18 @@ namespace HorseRacer
             if (r.JumpY < 0) r.JumpY = 0;
         }
 
+        static bool CanCharge(Racer r) { return !r.Charging && r.Charges > 0 && r.ChargeCd <= 0; }
+
         void HandleAbility(Racer r, RacerInput inp, float dt)
         {
             switch (r.Horse.Ability)
             {
                 case Ability.Charge:
-                    if (inp.AbilityDown && !r.Charging && r.ChargeCd <= 0)
+                    if (inp.AbilityDown && CanCharge(r))
                     {
                         r.Charging = true;
-                        r.ChargeT = 1.4f;
-                        r.ChargeCd = 4f;
+                        r.ChargeT = ChargeTime;
+                        r.Charges--;
                         PlayAt(r, v => audioFx.Scream(v), 0.8f);
                     }
                     break;
@@ -608,7 +633,8 @@ namespace HorseRacer
                 r.JumpY = 0;
                 r.State = RState.Driving;
                 r.StateTime = 0;
-                r.Invuln = 1.6f;
+                r.Invuln = r.ShotDown ? 4f : 1.6f;
+                r.ShotDown = false;
                 r.SteerVis = 0;
                 r.TargetX = 0;
                 if (r.Horse.Ability == Ability.Armor) r.Armor = 3;
@@ -645,10 +671,10 @@ namespace HorseRacer
             }
         }
 
-        /// <summary>Horses crash into each other. Rammers (tank, armor, charging, boosting) survive the hit.</summary>
         /// <summary>
         /// Horses crash into each other once; while they stay inside each other afterwards they are
-        /// "ghosts" (invisible, no further collisions) so they don't keep blowing each other up.
+        /// "ghosts" (pulsing, no further collisions) so they don't keep blowing each other up.
+        /// Rammers (tank, armor, charging, boosting) survive the hit.
         /// </summary>
         void CheckRacerContacts()
         {
@@ -696,7 +722,7 @@ namespace HorseRacer
             if (r.Horse.Ability == Ability.Tank) r.Speed *= 0.8f;
         }
 
-        // ------------------------------------------------------------ outlaw drops & missiles
+        // ------------------------------------------------------------ bullets & rockets
 
         void FireBullet(Racer r)
         {
@@ -707,10 +733,56 @@ namespace HorseRacer
 
         void FireMissile(Racer r)
         {
-            missiles.Add(new Missile { Z = r.Z + 300f, X = r.X, Speed = r.Speed + 24000f, Life = 1.6f, Owner = r });
-            r.MissileCd = 1.2f;
+            if (!r.IsPlayer && PlayerInRocketRange(r))
+            {
+                // the AI turret turns to face the player, ahead or behind
+                float dir = player.Z >= r.Z ? 1f : -1f;
+                missiles.Add(new Missile
+                {
+                    Z = r.Z + dir * 300f, X = r.X, Life = 8f, Owner = r, Target = player,
+                    Speed = dir > 0 ? Mathf.Max(r.Speed, player.Speed) + RocketClosing : -RocketClosing
+                });
+            }
+            else missiles.Add(new Missile { Z = r.Z + 300f, X = r.X, Speed = r.Speed + 24000f, Life = 1.6f, Owner = r });
+            r.MissileCd = r.IsPlayer ? 1.2f : 1.5f;
             PlayAt(r, v => audioFx.Missile(v), 0.8f);
             if (r.IsPlayer) fx.SmallExplosion(W / 2f + 22, HorseGroundY() - 50, 0.25f);
+        }
+
+        bool PlayerInRocketRange(Racer r) { return Mathf.Abs(player.Z - r.Z) < RocketRange; }
+
+        /// <summary>The most urgent projectile on its way to the player (null if there is none), and seconds until it arrives.</summary>
+        Missile IncomingProjectile(out float eta)
+        {
+            Missile best = null;
+            eta = 99f;
+            foreach (var m in missiles)
+            {
+                float closing = m.Speed - player.Speed, gap = player.Z - m.Z;
+                if (m.Owner == player || gap * closing <= 0) continue; // flying away, or already past
+                float t = gap / closing;
+                if (t < eta && t < 5f) { eta = t; best = m; }
+            }
+            return best;
+        }
+
+        /// <summary>The outlaw is about to shoot at the player's lane: he is too close and too fast to warn about it later.</summary>
+        bool GunDrawn()
+        {
+            return opponent != null && opponent.Horse.Ability == Ability.Gun && opponent.State == RState.Driving && !opponent.Finished
+                && opponent.ShotTimer < GunWarning && player.Z > opponent.Z && player.Z - opponent.Z < RocketRange;
+        }
+
+        /// <summary>Beeps while something is coming, faster the closer it gets.</summary>
+        void UpdateProjectileWarning(float dt)
+        {
+            float eta;
+            Missile m = IncomingProjectile(out eta);
+            if (m == null && !GunDrawn()) { projectileBeep = 0; return; }
+            projectileBeep -= dt;
+            if (projectileBeep > 0) return;
+            audioFx.Warning();
+            projectileBeep = m == null ? 0.25f : Mathf.Clamp(eta * 0.25f, 0.1f, 0.5f);
         }
 
         void UpdateMissiles(float dt)
@@ -721,9 +793,13 @@ namespace HorseRacer
                 float oldZ = m.Z;
                 m.Z += m.Speed * dt;
                 m.Life -= dt;
+                // it steers after the player but locks off just before it arrives (a slow target isn't chased at all), so it can be dodged
+                if (m.Target != null && m.Target.Speed > MaxSpeed * 0.6f && Mathf.Abs(m.Target.Z - m.Z) > RocketLockOff * Mathf.Abs(m.Speed - m.Target.Speed))
+                    m.X = Mathf.MoveTowards(m.X, m.Target.X, RocketTurn * dt);
                 bool hit = false;
 
-                int a = track.Find(oldZ).Index, b = track.Find(m.Z).Index;
+                float lo = Mathf.Min(oldZ, m.Z), hi = Mathf.Max(oldZ, m.Z); // rockets can fly backwards too
+                int a = track.Find(lo).Index, b = track.Find(hi).Index;
                 for (int i = a; i <= b && !hit; i++)
                     foreach (var sp in track.Segs[i].Sprites)
                     {
@@ -740,6 +816,7 @@ namespace HorseRacer
                             sp.Destroyed = true;
                             BoomAt(track.Segs[i].Z1, sp.Center, false, 1f);
                         }
+                        if (m.Target != null) continue; // an aimed rocket smashes through and keeps coming
                         hit = true;
                         break;
                     }
@@ -748,19 +825,24 @@ namespace HorseRacer
                     foreach (var r in racers)
                     {
                         if (r == m.Owner || r.State != RState.Driving || r.Ship || r.Invuln > 0) continue;
-                        if (r.Z < oldZ - 150f || r.Z > m.Z + 150f || Mathf.Abs(r.X - m.X) > 0.3f) continue;
+                        if (r.Z < lo - 150f || r.Z > hi + 150f || Mathf.Abs(r.X - m.X) > (m.Target != null ? 0.2f : 0.3f)) continue;
+                        if (r.JumpY > 230f) continue; // jumped over it
                         if (r.Horse.Ability == Ability.Armor && r.Armor > 0)
                         {
                             r.Armor--;
                             BoomAt(r.Z, r.X, r.IsPlayer, 0.6f);
                             PlayAt(r, v => audioFx.Clank(v), 0.8f);
                         }
-                        else Crash(r);
+                        else
+                        {
+                            Crash(r);
+                            if (r.State == RState.Crashed) r.ShotDown = true;
+                        }
                         hit = true;
                         break;
                     }
 
-                if (hit || m.Life <= 0 || m.Z > track.Length) missiles.RemoveAt(k);
+                if (hit || m.Life <= 0 || m.Z > track.Length || m.Z < 0) missiles.RemoveAt(k);
             }
         }
 
@@ -824,6 +906,8 @@ namespace HorseRacer
             // ---- speed: full effort when leading, "average speed" when the player has passed it
             float target = behind ? BaseTopSpeed(a) * 0.86f : TopSpeed(a) * a.Skill;
             if (a.Ship) target = TopSpeed(a);
+            // the tank doesn't run away: it slows down to keep the player within reach of its rockets
+            if (a.Horse.Ability == Ability.Tank && a.Z - player.Z > TankLead) target = BaseTopSpeed(a) * 0.6f;
             if (a.WantBoost || a.Boosting) target = TopSpeed(a);
             inp.Accel = a.Speed < target;
 
@@ -839,6 +923,13 @@ namespace HorseRacer
             }
             float timeTo = ob != null ? (obZ - a.Z) / Mathf.Max(a.Speed, 1f) : 99f;
 
+            // a curve is dragging it into the obstacle it wanted to steer around: use whatever else it has
+            if (a.PlanAction == PlanSteer && timeTo < 0.45f && a.X + HalfWidth(a) > ob.Left && a.X - HalfWidth(a) < ob.Right)
+            {
+                a.PlanAction = EmergencyPlan(a);
+                a.PlanDone = false;
+            }
+
             switch (a.PlanAction)
             {
                 case PlanJump:
@@ -848,7 +939,7 @@ namespace HorseRacer
                     if (!a.PlanDone && timeTo < 1.2f && a.MissileCd <= 0 && Mathf.Abs(ob.Center - a.X) < 0.3f) { inp.AbilityDown = true; a.PlanDone = true; }
                     break;
                 case PlanCharge:
-                    if (!a.PlanDone && timeTo < 0.9f && a.ChargeCd <= 0) { inp.AbilityDown = true; a.PlanDone = true; }
+                    if (!a.PlanDone && timeTo < 0.9f && CanCharge(a)) { inp.AbilityDown = true; a.PlanDone = true; }
                     break;
                 case PlanBoost:
                     if (timeTo < 1.0f) { if (!a.Boosting) inp.AbilityDown = true; inp.AbilityHeld = true; }
@@ -869,7 +960,7 @@ namespace HorseRacer
             if (a.Ship && a.PlanAction != PlanShip)
             {
                 a.ShipTimer -= dt;
-                if (a.ShipTimer <= 0 && !seg.Gap && !UpcomingGap(a, 3000f)) inp.AbilityDown = true;
+                if (a.ShipTimer <= 0 && ob == null && LaneClear(a.X, seg.Index + 3, HalfWidth(a) + 0.1f) && !seg.Gap && !UpcomingGap(a, 3000f)) inp.AbilityDown = true;
             }
 
             // ---- nitro on clear straights
@@ -878,16 +969,14 @@ namespace HorseRacer
                 if (!a.WantBoost && a.Fuel > 0.75f && Mathf.Abs(seg.Curve) < 2f && ob == null) a.WantBoost = true;
                 if (a.WantBoost)
                 {
-                    if (a.Fuel < 0.2f || Mathf.Abs(seg.Curve) > 4f) a.WantBoost = false;
+                    if (a.Fuel < 0.45f || Mathf.Abs(seg.Curve) > 4f) a.WantBoost = false;
                     else { inp.AbilityHeld = true; if (!a.Boosting) inp.AbilityDown = true; }
                 }
             }
             else a.WantBoost = false;
 
-            // ---- the tank takes pot shots at a player in front of it
-            if (a.Horse.Ability == Ability.Tank && a.MissileCd <= 0 && player.Z > a.Z && player.Z - a.Z < 40 * Track.SegLen
-                && Mathf.Abs(player.X - a.X) < 0.25f && player.State == RState.Driving && Random.value < dt * 1.5f)
-                inp.AbilityDown = true;
+            // ---- the tank fires every time it has reloaded: at the player if in range (see FireMissile), otherwise up the road
+            if (a.Horse.Ability == Ability.Tank && a.MissileCd <= 0) inp.AbilityDown = true;
 
             // ---- don't drive into the player from behind (usually)
             float gapToPlayer = player.Z - a.Z;
@@ -967,11 +1056,12 @@ namespace HorseRacer
 
         int DecidePlan(Racer a, SpriteInst ob, float obZ)
         {
-            if (Random.value < a.Mistake) return PlanIgnore; // didn't see it coming
+            // one roll per obstacle: it can leave and re-enter the path many times on the way there
+            if (a.Seen.Add(ob) && Random.value < a.Mistake) a.Missed.Add(ob);
+            if (a.Missed.Contains(ob)) return PlanIgnore; // didn't see it coming
 
             HorseDef h = a.Horse;
-            if (h.Ability == Ability.Tank && a.MissileCd <= 0.5f) return PlanFire;
-            if (h.Ability == Ability.Charge && a.ChargeCd <= 0 && Random.value < 0.5f) return PlanCharge;
+            if (h.Ability == Ability.Charge && CanCharge(a) && Random.value < 0.5f) return PlanCharge;
 
             int segIdx = track.Find(obZ).Index;
             float hw = HalfWidth(a) + 0.1f;
@@ -983,7 +1073,14 @@ namespace HorseRacer
                 a.TargetX = best;
                 return PlanSteer;
             }
-            if (h.Ability == Ability.Charge && a.ChargeCd <= 0) return PlanCharge;
+            return EmergencyPlan(a);
+        }
+
+        /// <summary>How a racer gets past an obstacle it can't steer around.</summary>
+        int EmergencyPlan(Racer a)
+        {
+            HorseDef h = a.Horse;
+            if (h.Ability == Ability.Charge && CanCharge(a)) return PlanCharge;
             if (h.CanJump) return PlanJump;
             if (h.Ability == Ability.Nitro && a.Fuel >= 0.3f) return PlanBoost;
             if (h.Ability == Ability.Saucer) return PlanShip;
