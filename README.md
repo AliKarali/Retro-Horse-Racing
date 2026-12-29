@@ -37,22 +37,22 @@ To quit, choose **QUIT** on the main menu. **SETTINGS** (main menu or pause menu
 ## Modes
 - **Arcade:** the original race through Sunset City, Whisper Forest and Sunny Beach. Your 5 best times are saved.
 - **Timegate:** go as far as you can before the clock runs out. Every checkpoint you pass adds time; the track runs through all 10 regions and gets busier as you go. Your best distance is saved.
-- **Career:** 10 races, one per region, each against that region's rival. They run from the slowest rival to the fastest, and every race is longer and has more obstacles than the one before. The rival's position also shows on the progress bar at the top. First to the finish wins, and winning unlocks the rival's horse. Early rivals make lots of mistakes; later ones are more careful. A rival you have passed ignores obstacles and catches up at an average pace.
+- **Career:** 10 races, one per region, each against that region's rival. It starts with the three arcade regions; after those the rivals get faster. Every race is longer and has more obstacles than the one before. The rival's position also shows on the progress bar at the top. First to the finish wins, and winning unlocks the rival's horse. Early rivals make lots of mistakes; later ones are more careful. A rival you have passed ignores obstacles and catches up at an average pace.
 
 | Race | Region | Rival |
 |---|---|---|
-| 1 | Kingdom | Armored Horse |
+| 1 | Sunset City | Blue Horse |
 | 2 | Whisper Forest | Mustang |
-| 3 | Dead Forest | Zombie Horse |
-| 4 | Sunset City | Blue Horse |
-| 5 | Sunny Beach | Sea Horse |
+| 3 | Sunny Beach | Sea Horse |
+| 4 | Kingdom | Armored Horse |
+| 5 | Dead Forest | Zombie Horse |
 | 6 | Desert | No Honor Among Horses |
 | 7 | Space | Alien Horse |
 | 8 | Facility | Toxic Horse |
 | 9 | Neon City | Nitro Horse |
 | 10 | Mountains | CV 9040 BILL |
 
-In the final race the CV 9040 never stops firing homing rockets at you, ahead or behind. When a rocket or bullet is coming, a warning flashes, a beep speeds up and an arrow marks its lane (red: it will hit you, yellow: it will miss). Change lanes or jump over it.
+In the final race the CV 9040 never stops firing. Its rockets only fly forwards: they home in on you when you are ahead of it, and clear its road when you are behind. When a rocket or bullet is coming, a warning flashes, a beep speeds up and an arrow marks its lane (red: it will hit you, yellow: it will miss). Change lanes or jump over it.
 
 Neon City has bridges with gaps: hit the ramp fast enough to fly across, or fall and respawn on the far side.
 
@@ -62,11 +62,11 @@ Pick your horse under **HORSES** on the main menu. All but the first are unlocke
 | Horse | Unlocked by | Top speed | Special |
 |---|---|---|---|
 | Standard Horse | – | 240 | Jumps |
-| Armored Horse | Race 1 | 180 | Survives 3 obstacles; walls still destroy it instantly |
+| Blue Horse | Race 1 | 240 | None. Why are you blue? |
 | Mustang | Race 2 | 200 | Can't jump. Space starts a screaming charge that smashes obstacles: 3 charges back to back, then an 8 s rest |
-| Zombie Horse | Race 3 | 200 | Recovers from crashes faster |
-| Blue Horse | Race 4 | 240 | None. Why are you blue? |
-| Sea Horse | Race 5 | 240 | None |
+| Sea Horse | Race 3 | 240 | None |
+| Armored Horse | Race 4 | 180 | Survives 3 obstacles; walls still destroy it instantly |
+| Zombie Horse | Race 5 | 200 | Recovers from crashes faster |
 | No Honor Among Horses | Race 6 | 240 | Fires a bullet forward every 8 seconds |
 | Alien Horse | Race 7 | 240 / 120 as saucer | Space turns it into a saucer that hovers over obstacles; walls still hurt |
 | Toxic Horse | Race 8 | 280 | Once past 180 km/h, dropping below 180 blows it up |

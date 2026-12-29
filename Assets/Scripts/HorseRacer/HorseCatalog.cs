@@ -96,18 +96,19 @@ namespace HorseRacer
     }
 
     /// <summary>
-    /// The career: each race is one region against that region's rival, ordered from the slowest rival to the
-    /// fastest, with the CV 9040 as the final boss. The rival of region R is horse R + 1.
+    /// The career: each race is one region against that region's rival, starting with the three arcade regions.
+    /// After those the rivals get faster, with the CV 9040 as the final boss; how careful each rival is (RaceGame.RivalMistake)
+    /// makes every race harder than the last. The rival of region R is horse R + 1.
     /// </summary>
     public static class Career
     {
         static readonly int[] RegionOrder =
         {
-            Regions.Kingdom,        // Armored 180
+            Regions.SunsetCity,     // Blue 240, very careless
             Regions.WhisperForest,  // Mustang 200
-            Regions.DeadForest,     // Zombie 200
-            Regions.SunsetCity,     // Blue 240
             Regions.SunnyBeach,     // Sea 240
+            Regions.Kingdom,        // Armored 180
+            Regions.DeadForest,     // Zombie 200
             Regions.Desert,         // Outlaw 240 + gun
             Regions.Space,          // Alien 240 + saucer
             Regions.Facility,       // Toxic 280

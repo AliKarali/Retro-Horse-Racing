@@ -289,26 +289,17 @@ namespace HorseRacer
             if (m == null && !drawn) return;
 
             bool bullet = drawn || m.Bullet;
-            bool fromAhead = !drawn && m.Z > player.Z;
             float laneX = drawn ? opponent.X : m.X;
             bool onCourse = Mathf.Abs(laneX - player.X) < (m != null && m.Target != null ? 0.22f : 0.32f);
             Color32 col = onCourse ? Red : Yellow;
 
             if (Mathf.FloorToInt(Time.time * 8) % 2 == 0)
-                canvas.TextCentered(bullet ? "! BULLET INCOMING !" : "! ROCKET INCOMING !", W / 2, 98, 2, col, Ink);
+                canvas.TextCentered(bullet ? "! BULLET INCOMING !" : "! ROCKET INCOMING !", W / 2, 31, 1, col, Ink);
 
             // at the player's depth one road half-width is RoadWidth / CameraHeight half-screens
             int x = Mathf.RoundToInt(Mathf.Clamp(W / 2f + (laneX - player.X) * Track.RoadWidth / CameraHeight * W / 2f, 10, W - 10));
-            if (fromAhead)
-            {
-                canvas.FillTriangle(x - 9, 118, x + 9, 118, x, 132, Ink);
-                canvas.FillTriangle(x - 7, 119, x + 7, 119, x, 130, col);
-            }
-            else
-            {
-                canvas.FillTriangle(x - 9, H - 1, x + 9, H - 1, x, H - 15, Ink);
-                canvas.FillTriangle(x - 7, H - 2, x + 7, H - 2, x, H - 13, col);
-            }
+            canvas.FillTriangle(x - 9, H - 1, x + 9, H - 1, x, H - 15, Ink);
+            canvas.FillTriangle(x - 7, H - 2, x + 7, H - 2, x, H - 13, col);
         }
 
         /// <summary>The race overview: zones, the player (yellow, above) and the opponent (below).</summary>

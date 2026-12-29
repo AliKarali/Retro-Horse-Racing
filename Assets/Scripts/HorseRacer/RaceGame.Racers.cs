@@ -67,7 +67,7 @@ namespace HorseRacer
         readonly List<Missile> missiles = new List<Missile>();
 
         /// <summary>Chance per obstacle that the rival of career race N doesn't react to it (the armored horse can afford a lot of them).</summary>
-        static readonly float[] RivalMistake = { 0.65f, 0.27f, 0.24f, 0.14f, 0.11f, 0.08f, 0.075f, 0.055f, 0.035f, 0.05f };
+        static readonly float[] RivalMistake = { 0.32f, 0.5f, 0.16f, 0.5f, 0.29f, 0.06f, 0.075f, 0.055f, 0.035f, 0.05f };
 
         const int MustangCharges = 3;
         const float ChargeTime = 1.4f, ChargeRest = 8f;
@@ -733,23 +733,16 @@ namespace HorseRacer
 
         void FireMissile(Racer r)
         {
+            // rockets only ever fly forwards: the AI aims at a player who is ahead of it, otherwise it just clears its road
             if (!r.IsPlayer && PlayerInRocketRange(r))
-            {
-                // the AI turret turns to face the player, ahead or behind
-                float dir = player.Z >= r.Z ? 1f : -1f;
-                missiles.Add(new Missile
-                {
-                    Z = r.Z + dir * 300f, X = r.X, Life = 8f, Owner = r, Target = player,
-                    Speed = dir > 0 ? Mathf.Max(r.Speed, player.Speed) + RocketClosing : -RocketClosing
-                });
-            }
+                missiles.Add(new Missile { Z = r.Z + 300f, X = r.X, Speed = Mathf.Max(r.Speed, player.Speed) + RocketClosing, Life = 8f, Owner = r, Target = player });
             else missiles.Add(new Missile { Z = r.Z + 300f, X = r.X, Speed = r.Speed + 24000f, Life = 1.6f, Owner = r });
             r.MissileCd = r.IsPlayer ? 1.2f : 1.5f;
             PlayAt(r, v => audioFx.Missile(v), 0.8f);
             if (r.IsPlayer) fx.SmallExplosion(W / 2f + 22, HorseGroundY() - 50, 0.25f);
         }
 
-        bool PlayerInRocketRange(Racer r) { return Mathf.Abs(player.Z - r.Z) < RocketRange; }
+        bool PlayerInRocketRange(Racer r) { return player.Z > r.Z && player.Z - r.Z < RocketRange; }
 
         /// <summary>The most urgent projectile on its way to the player (null if there is none), and seconds until it arrives.</summary>
         Missile IncomingProjectile(out float eta)
@@ -759,7 +752,7 @@ namespace HorseRacer
             foreach (var m in missiles)
             {
                 float closing = m.Speed - player.Speed, gap = player.Z - m.Z;
-                if (m.Owner == player || gap * closing <= 0) continue; // flying away, or already past
+                if (m.Owner == player || gap <= 0 || closing <= 0) continue; // already past, or can't catch up
                 float t = gap / closing;
                 if (t < eta && t < 5f) { eta = t; best = m; }
             }
@@ -798,8 +791,7 @@ namespace HorseRacer
                     m.X = Mathf.MoveTowards(m.X, m.Target.X, RocketTurn * dt);
                 bool hit = false;
 
-                float lo = Mathf.Min(oldZ, m.Z), hi = Mathf.Max(oldZ, m.Z); // rockets can fly backwards too
-                int a = track.Find(lo).Index, b = track.Find(hi).Index;
+                int a = track.Find(oldZ).Index, b = track.Find(m.Z).Index;
                 for (int i = a; i <= b && !hit; i++)
                     foreach (var sp in track.Segs[i].Sprites)
                     {
@@ -825,7 +817,7 @@ namespace HorseRacer
                     foreach (var r in racers)
                     {
                         if (r == m.Owner || r.State != RState.Driving || r.Ship || r.Invuln > 0) continue;
-                        if (r.Z < lo - 150f || r.Z > hi + 150f || Mathf.Abs(r.X - m.X) > (m.Target != null ? 0.2f : 0.3f)) continue;
+                        if (r.Z < oldZ - 150f || r.Z > m.Z + 150f || Mathf.Abs(r.X - m.X) > (m.Target != null ? 0.2f : 0.3f)) continue;
                         if (r.JumpY > 230f) continue; // jumped over it
                         if (r.Horse.Ability == Ability.Armor && r.Armor > 0)
                         {
@@ -842,7 +834,7 @@ namespace HorseRacer
                         break;
                     }
 
-                if (hit || m.Life <= 0 || m.Z > track.Length || m.Z < 0) missiles.RemoveAt(k);
+                if (hit || m.Life <= 0 || m.Z > track.Length) missiles.RemoveAt(k);
             }
         }
 
